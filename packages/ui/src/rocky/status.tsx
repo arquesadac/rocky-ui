@@ -55,6 +55,12 @@ const ORB = {
   warning: 'shadow-[0_0_0_5px_color-mix(in_srgb,var(--warning)_28%,transparent)]',
   danger: 'shadow-[0_0_0_6px_color-mix(in_srgb,var(--destructive)_30%,transparent)] animate-[pulse_3s_ease-in-out_infinite]',
   focus: '!bg-highlight shadow-[0_0_0_6px_color-mix(in_srgb,var(--highlight)_22%,transparent)]',
+  /** Dictando: el halo late rápido, como una onda de voz. */
+  listening: 'animate-rk-listen',
+  /** Después de la revisión nocturna: más tenue, sin halo. */
+  night: 'opacity-45 shadow-[0_0_0_4px_color-mix(in_srgb,var(--foreground)_6%,transparent)]',
+  /** Logro (última tarea del día, fin del enfoque): destello verde que se expande. */
+  celebrate: '!bg-highlight animate-rk-celebrate',
 }
 export type OrbState = keyof typeof ORB
 

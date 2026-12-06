@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { CalendarClock, Columns3, List, MoreHorizontal, Plus, Repeat, Search, Trash2 } from 'lucide-react'
+import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { CalendarClock, Check, Columns3, List, MoreHorizontal, PartyPopper, Plus, Repeat, Search, Trash2 } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -18,10 +18,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
   Field,
   FieldGroup,
   FieldLabel,
@@ -51,6 +47,7 @@ import {
 } from '@rocky/ui'
 import { PROJECTS, parseLocal, useRocky, when, type Task, type TaskStatus } from '../store'
 import { ViewHeader } from '../ui'
+import { IdeaTag, RockyEmpty } from '../ideas'
 
 const COLUMNS: { id: TaskStatus; label: string }[] = [
   { id: 'todo', label: 'Por hacer' },
@@ -130,13 +127,14 @@ export function Tasks() {
         />
       </div>
 
+      <WeekLoad />
+
       {shown.length === 0 ? (
-        <Empty className="border border-border-strong">
-          <EmptyHeader>
-            <EmptyTitle>Nada por aquí</EmptyTitle>
-            <EmptyDescription>Ninguna tarea coincide con el filtro.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        due === 'late' ? (
+          <RockyEmpty icon={PartyPopper} title="Nada vencido" line="Cero vencidas. Bien bien bien. ¿Adelantamos algo de mañana, pregunta?" action="Ver todas" onAction={() => setDue('all')} />
+        ) : (
+          <RockyEmpty icon={Search} title="Nada con ese filtro" line="No encuentro eso. ¿La creo, pregunta?" action="Crear tarea" onAction={() => setCreating(true)} />
+        )
       ) : view === 'board' ? (
         <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
           {COLUMNS.map((c) => {
@@ -165,8 +163,13 @@ export function Tasks() {
         </div>
       ) : (
         <div className="flex flex-col gap-2">
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            Desliza una tarea: → completar · ← pasar a mañana <IdeaTag id="swipe" />
+          </p>
           {shown.map((t) => (
-            <TaskCard key={t.id} task={t} onOpen={() => setEditing(t)} wide />
+            <SwipeRow key={t.id} task={t}>
+              <TaskCard task={t} onOpen={() => setEditing(t)} wide />
+            </SwipeRow>
           ))}
         </div>
       )}
@@ -184,7 +187,8 @@ function TaskCard({ task, onOpen, wide = false }: { task: Task; onOpen: () => vo
   const done = task.status === 'done'
   return (
     <div
-      draggable
+      // En la lista se desliza (completar/posponer); el arrastre nativo solo en el tablero.
+      draggable={!wide}
       onDragStart={(e) => e.dataTransfer.setData('text/task', task.id)}
       className={cn('group flex cursor-pointer items-start gap-3 rounded-[13px] border border-border bg-background px-3 py-2.5 transition-colors hover:border-border-strong', wide && 'items-center')}
       onClick={onOpen}
@@ -387,5 +391,121 @@ function TaskSheet({ task, onClose }: { task: Task | null; onClose: () => void }
         </SheetFooter>
       </SheetContent>
     </Sheet>
+  )
+}
+
+/** Deslizar con dedo o ratón: a la derecha completa (verde), a la izquierda pasa a mañana (ámbar). */
+function SwipeRow({ task, children }: { task: Task; children: React.ReactNode }) {
+  const { updateTask } = useRocky()
+  const [dx, setDx] = useState(0)
+  const start = useRef<{ x: number; y: number; id: number } | null>(null)
+  const moved = useRef(false)
+  const LIMIT = 96
+  const onDown = (e: RPointerEvent) => {
+    start.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+    moved.current = false
+  }
+  const onMove = (e: RPointerEvent) => {
+    const s = start.current
+    if (!s) return
+    const x = e.clientX - s.x
+    if (!moved.current && Math.abs(x) > 8 && Math.abs(x) > Math.abs(e.clientY - s.y)) {
+      moved.current = true
+      ;(e.currentTarget as HTMLElement).setPointerCapture(s.id)
+    }
+    if (moved.current) setDx(Math.max(-140, Math.min(140, x)))
+  }
+  const onUp = () => {
+    if (dx > LIMIT) {
+      const prev = task.status
+      updateTask(task.id, { status: 'done' })
+      toast.success('Hecha', { action: { label: 'Deshacer', onClick: () => updateTask(task.id, { status: prev }) } })
+    } else if (dx < -LIMIT) {
+      const prev = task.due
+      const d = new Date()
+      d.setDate(d.getDate() + 1)
+      updateTask(task.id, { due: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T09:00` })
+      toast('Movida a mañana 09:00', { action: { label: 'Deshacer', onClick: () => updateTask(task.id, { due: prev }) } })
+    }
+    start.current = null
+    setDx(0)
+  }
+  const right = dx > 0
+  const armed = Math.abs(dx) > LIMIT
+  return (
+    <div className="relative overflow-hidden rounded-[13px]">
+      {dx !== 0 && (
+        <div className={cn('absolute inset-0 flex items-center px-4 text-sm font-medium', right ? 'justify-start bg-highlight/20 text-highlight' : 'justify-end bg-warning/20 text-warning', armed && (right ? 'bg-highlight/35' : 'bg-warning/35'))}>
+          {right ? (
+            <span className="flex items-center gap-2">
+              <Check className="size-4" /> Completar
+            </span>
+          ) : (
+            <span className="flex items-center gap-2">
+              Mañana <CalendarClock className="size-4" />
+            </span>
+          )}
+        </div>
+      )}
+      <div
+        className="relative touch-pan-y"
+        style={{ transform: `translateX(${dx}px)`, transition: start.current ? 'none' : 'transform 200ms ease' }}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onClickCapture={(e) => {
+          if (moved.current) {
+            e.stopPropagation()
+            e.preventDefault()
+            moved.current = false
+          }
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** Carga de los próximos 7 días: una barra por día según cuántas tareas tiene. */
+function WeekLoad() {
+  const { tasks, now } = useRocky()
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now)
+    d.setHours(0, 0, 0, 0)
+    d.setDate(d.getDate() + i)
+    const n = tasks.filter((t) => {
+      const x = parseLocal(t.due)
+      return x && t.status !== 'done' && x.toDateString() === d.toDateString()
+    }).length
+    return { d, n }
+  })
+  const max = Math.max(3, ...days.map((x) => x.n))
+  const fmt = new Intl.DateTimeFormat('es', { weekday: 'short' })
+  return (
+    <section aria-label="Carga de la semana" className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <h2 className="text-[10.5px] font-medium tracking-[0.09em] text-highlight uppercase">Próximos 7 días</h2>
+        <IdeaTag id="load" />
+      </div>
+      <div className="grid grid-cols-7 gap-1.5">
+        {days.map(({ d, n }, i) => {
+          const pct = (n / max) * 100
+          return (
+            <div key={i} className={cn('flex flex-col gap-1.5 rounded-lg border px-2 py-2', i === 0 ? 'border-highlight/40 bg-highlight/8' : 'border-border bg-surface')}>
+              <span className="flex items-baseline justify-between gap-1 text-[11px] text-muted-foreground">
+                <span className="truncate first-letter:uppercase">{i === 0 ? 'Hoy' : fmt.format(d).replace('.', '')}</span>
+                <span className="font-mono text-foreground-2">{d.getDate()}</span>
+              </span>
+              <div className="flex h-10 flex-col justify-end overflow-hidden rounded-md bg-border/60">
+                <div className={cn('w-full rounded-md transition-[height] duration-300', n >= 3 ? 'bg-warning' : 'bg-highlight')} style={{ height: `${pct}%` }} />
+              </div>
+              <span className="text-center font-mono text-[11px] tabular-nums">{n}</span>
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }

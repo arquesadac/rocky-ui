@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Tone } from '@rocky/ui'
+import { chime, haptic } from './ideas'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
 export type TaskStatus = 'todo' | 'doing' | 'done'
 export type Task = { id: string; title: string; status: TaskStatus; due?: string; project?: string; repeat?: string; notes?: string }
 export type Note = { id: string; title: string; body: string; updated: number; pinned?: boolean }
 export type InboxItem = { id: string; kind: 'mail' | 'alert' | 'memory' | 'reminder'; title: string; body: string; at: number; read: boolean; source?: string }
-export type Msg = { id: string; role: 'user' | 'rocky'; text: string; at: number }
+export type ChatCard = 'tasks' | 'spend' | 'server'
+export type Msg = { id: string; role: 'user' | 'rocky'; text: string; at: number; card?: ChatCard; engine?: 'local' | 'nube' }
 export type Focus = { until: number; minutes: number } | null
 export type Tx = { id: string; date: string; desc: string; category: string; amount: number }
 
@@ -59,12 +61,16 @@ const INBOX: InboxItem[] = [
   { id: 'i4', kind: 'reminder', title: 'Revisión de la tarde', body: 'Quedan 2 tareas de hoy. ¿Las movemos a mañana?', at: ago(60 * 20), read: true, source: 'Rocky' },
 ]
 const CHAT: Msg[] = [
+  { id: 'm0a', role: 'user', text: 'Recuérdame pagar el internet mañana', at: ago(60 * 22) },
+  { id: 'm0b', role: 'rocky', text: 'Listo. Tarea **Pagar internet** para mañana a las 18:00. Cada mes, ¿sí, pregunta?', at: ago(60 * 22 - 1), engine: 'local' },
   { id: 'm1', role: 'user', text: '¿Qué tengo hoy?', at: ago(32) },
   {
     id: 'm2',
     role: 'rocky',
-    text: 'Tres tareas, una ya hecha. **Renovar certificado** a las 12:00 y **llamar al contador** a las 16:00. Internet vencido desde ayer. Servidor bien bien bien: CPU 23 %, disco 61 %. ¿Empiezo modo enfoque, pregunta?',
+    text: 'Tres tareas, una ya hecha. **Renovar certificado** a las 12:00 y **llamar al contador** a las 16:00. Internet vencido desde ayer. ¿Empiezo modo enfoque, pregunta?',
     at: ago(31),
+    card: 'tasks',
+    engine: 'nube',
   },
 ]
 const TXS: Tx[] = [
@@ -93,6 +99,10 @@ type Store = {
   chat: Msg[]
   send: (text: string) => void
   thinking: boolean
+  listening: boolean
+  dictate: () => void
+  celebrating: boolean
+  focusWeek: number
   focus: Focus
   startFocus: (minutes: number) => void
   stopFocus: () => void
@@ -106,16 +116,19 @@ let seq = 100
 const id = (p: string) => `${p}${++seq}`
 
 /** Respuestas de ejemplo de Rocky (sin IA real en la prueba de concepto). */
-function reply(text: string, tasks: Task[]): string {
+function reply(text: string, tasks: Task[]): Pick<Msg, 'text' | 'card' | 'engine'> {
   const q = text.toLowerCase()
   const pending = tasks.filter((t) => t.status !== 'done')
-  if (/tarea|pendiente|hoy|hacer/.test(q)) return `Quedan ${pending.length} pendientes. La más cercana: **${pending.find((t) => t.due)?.title ?? pending[0]?.title ?? 'ninguna'}**. ¿Te la recuerdo 15 min antes, pregunta?`
-  if (/gast|dinero|finanz|presupuesto/.test(q)) return 'Este mes gastaste **$4,165.70** de **$9,000** presupuestados. Súper es lo más alto. Bien, no mal.'
-  if (/servidor|vps|cpu|disco/.test(q)) return 'Servidor bien bien bien. CPU 23 %, RAM 58 %, disco 61 %. 7 de 7 contenedores arriba.'
-  if (/enfoque|concentr/.test(q)) return 'Puedo empezar modo enfoque. Silencio los avisos y te aviso al terminar. ¿25 minutos, pregunta?'
-  if (/hola|buen/.test(q)) return '¡Hola! Rocky listo. ¿Qué construimos hoy, pregunta?'
-  return 'Entendido. Lo anoto. Asombroso, asombroso. ¿Algo más, pregunta?'
+  if (/tarea|pendiente|hoy|hacer|mañana/.test(q))
+    return { text: `Quedan **${pending.length} pendientes**. Aquí las de hoy, márcalas desde aquí. ¿Te recuerdo 15 min antes, pregunta?`, card: 'tasks', engine: 'local' }
+  if (/gast|dinero|finanz|presupuesto/.test(q)) return { text: 'Este mes gastaste **$4,165.70** de **$9,000**. Súper es lo más alto. Bien, no mal.', card: 'spend', engine: 'local' }
+  if (/servidor|vps|cpu|disco/.test(q)) return { text: 'Servidor bien bien bien. 6 de 7 contenedores arriba; el respaldo terminó a las 03:00.', card: 'server', engine: 'local' }
+  if (/enfoque|concentr/.test(q)) return { text: 'Puedo empezar modo enfoque. Silencio los avisos y te aviso al terminar. ¿25 minutos, pregunta?', engine: 'local' }
+  if (/hola|buen/.test(q)) return { text: '¡Hola! Rocky listo. ¿Qué construimos hoy, pregunta?', engine: 'local' }
+  return { text: 'Entendido. Lo anoto. Asombroso, asombroso. ¿Algo más, pregunta?', engine: 'nube' }
 }
+
+const isTodayPending = (t: Task, now: number) => t.status !== 'done' && (when(t.due, now).today || when(t.due, now).late)
 
 export function RockyProvider({ children }: { children: ReactNode }) {
   const [tasks, setTasks] = useState(TASKS)
@@ -126,13 +139,22 @@ export function RockyProvider({ children }: { children: ReactNode }) {
   const [focus, setFocus] = useState<Focus>(null)
   const [txs, setTxs] = useState(TXS)
   const [now, setNow] = useState(Date.now())
+  const [listening, setListening] = useState(false)
+  const [celebrateUntil, setCelebrateUntil] = useState(0)
+  const [focusWeek, setFocusWeek] = useState(95)
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(t)
   }, [])
   useEffect(() => {
-    if (focus && now >= focus.until) setFocus(null)
+    if (focus && now >= focus.until) {
+      setFocusWeek((m) => m + focus.minutes)
+      setFocus(null)
+      chime('focus')
+      haptic(30)
+      setCelebrateUntil(Date.now() + 2400)
+    }
   }, [focus, now])
 
   const send = useCallback(
@@ -140,8 +162,9 @@ export function RockyProvider({ children }: { children: ReactNode }) {
       setChat((c) => [...c, { id: id('m'), role: 'user', text, at: Date.now() }])
       setThinking(true)
       window.setTimeout(() => {
-        setChat((c) => [...c, { id: id('m'), role: 'rocky', text: reply(text, tasks), at: Date.now() }])
+        setChat((c) => [...c, { id: id('m'), role: 'rocky', at: Date.now(), ...reply(text, tasks) }])
         setThinking(false)
+        chime('reply')
       }, 1300)
     },
     [tasks],
@@ -151,7 +174,20 @@ export function RockyProvider({ children }: { children: ReactNode }) {
     () => ({
       tasks,
       addTask: (t) => setTasks((l) => [{ id: id('t'), status: 'todo', ...t }, ...l]),
-      updateTask: (tid, patch) => setTasks((l) => l.map((t) => (t.id === tid ? { ...t, ...patch } : t))),
+      updateTask: (tid, patch) =>
+        setTasks((l) => {
+          const next = l.map((t) => (t.id === tid ? { ...t, ...patch } : t))
+          if (patch.status === 'done') {
+            haptic()
+            // Última tarea del día: celebración (destello del orbe y acorde completo).
+            const wasPending = l.some((t) => isTodayPending(t, Date.now()))
+            if (wasPending && !next.some((t) => isTodayPending(t, Date.now()))) {
+              chime('focus')
+              setCelebrateUntil(Date.now() + 2400)
+            } else chime('done')
+          }
+          return next
+        }),
       removeTask: (tid) => setTasks((l) => l.filter((t) => t.id !== tid)),
       notes,
       saveNote: (n) =>
@@ -163,14 +199,34 @@ export function RockyProvider({ children }: { children: ReactNode }) {
       chat,
       send,
       thinking,
+      listening,
+      dictate: () => {
+        setListening(true)
+        window.setTimeout(() => {
+          setListening(false)
+          setChat((c) => [...c, { id: id('m'), role: 'user', text: '¿Qué tengo mañana?', at: Date.now() }])
+          setThinking(true)
+          window.setTimeout(() => {
+            setChat((c) => [...c, { id: id('m'), role: 'rocky', at: Date.now(), ...reply('mañana', tasks) }])
+            setThinking(false)
+            chime('reply')
+          }, 1100)
+        }, 2200)
+      },
+      celebrating: now < celebrateUntil,
+      focusWeek,
       focus,
       startFocus: (minutes) => setFocus({ until: Date.now() + minutes * 60_000, minutes }),
-      stopFocus: () => setFocus(null),
+      stopFocus: () => {
+        if (focus) setFocusWeek((m) => m + Math.round((focus.minutes * 60_000 - (focus.until - Date.now())) / 60_000))
+        setFocus(null)
+        haptic()
+      },
       txs,
       addTx: (t) => setTxs((l) => [{ id: id('x'), ...t }, ...l]),
       now,
     }),
-    [tasks, notes, inbox, chat, send, thinking, focus, txs, now],
+    [tasks, notes, inbox, chat, send, thinking, listening, celebrateUntil, focusWeek, focus, txs, now],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

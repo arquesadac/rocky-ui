@@ -8,3 +8,12 @@
 /* Se siente como app (como en Rocky): nada se selecciona salvo campos y contenido marcado. */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable]:not([contenteditable='false']), .select-text { -webkit-user-select: text; user-select: text; }
+
+/* Idea: transición corta entre vistas (View Transitions API). */
+::view-transition-old(root) { animation: 120ms ease-out both vt-out; }
+::view-transition-new(root) { animation: 180ms ease-out both vt-in; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

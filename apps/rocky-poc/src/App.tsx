@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   Bell,
   Brain,
@@ -8,6 +9,9 @@ import {
   House,
   Inbox as InboxIcon,
   KeyRound,
+  Lightbulb,
+  Music,
+  PartyPopper,
   Mail,
   MessageCircle,
   Monitor as MonitorIcon,
@@ -70,6 +74,7 @@ import {
   type Theme,
 } from '@rocky/ui'
 import { clock, relTime, useRocky } from './store'
+import { IDEAS, IdeaTag, RockyEmpty, ViewSkeleton, chime, getSound, setSound, useIdeaTags } from './ideas'
 import { Today } from './views/Today'
 import { Chat } from './views/Chat'
 import { Tasks } from './views/Tasks'
@@ -89,7 +94,7 @@ const VIEWS: { value: View; label: string; icon: typeof House }[] = [
 const isView = (h: string): h is View => VIEWS.some((v) => v.value === h)
 
 export default function App() {
-  const { thinking, focus, stopFocus, now, inbox, tasks } = useRocky()
+  const { thinking, focus, stopFocus, now, inbox, tasks, listening, celebrating } = useRocky()
   const { resolvedTheme } = useTheme()
   const [view, setView] = useState<View>(() => {
     const h = location.hash.slice(1)
@@ -99,11 +104,25 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
+  const [ideasOpen, setIdeasOpen] = useState(false)
+  // Idea: esqueleto la primera vez que se entra a cada vista (simula la carga desde el servidor).
+  const seen = useRef(new Set<View>([view]))
+  const [loading, setLoading] = useState(false)
   const unread = inbox.filter((i) => !i.read).length
   const pending = tasks.filter((t) => t.status !== 'done').length
 
   const go = (v: View) => {
-    setView(v)
+    const first = !seen.current.has(v)
+    seen.current.add(v)
+    const apply = () => {
+      setView(v)
+      if (first) setLoading(true)
+    }
+    // Idea: transición corta entre vistas (View Transitions API), salvo con «reducir movimiento».
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+    if (doc.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) doc.startViewTransition(() => flushSync(apply))
+    else apply()
+    if (first) window.setTimeout(() => setLoading(false), 700)
     try {
       history.replaceState(null, '', `#${v}`)
     } catch {
@@ -131,8 +150,10 @@ export default function App() {
     }
   }, [])
 
-  const status = thinking ? 'pensando' : focus ? 'enfoque' : 'en línea'
-  const orb = thinking ? 'busy' : focus ? 'focus' : unread > 2 ? 'warning' : 'ok'
+  const hour = new Date(now).getHours()
+  const night = hour >= 22 || hour < 6
+  const status = celebrating ? '¡asombroso!' : listening ? 'escuchando' : thinking ? 'pensando' : focus ? 'enfoque' : night ? 'descansando' : 'en línea'
+  const orb = celebrating ? 'celebrate' : listening ? 'listening' : thinking ? 'busy' : focus ? 'focus' : night ? 'night' : unread > 2 ? 'warning' : 'ok'
   const mobileTab = view === 'finance' || view === 'monitor' ? 'more' : view
 
   return (
@@ -142,6 +163,7 @@ export default function App() {
           <Orb state={orb} label={`Rocky: ${status}`} />
           <span className="text-[17px] font-semibold tracking-tight">Rocky</span>
         </button>
+        <IdeaTag id="orb" className="max-lg:hidden -ml-3" />
         <span className={cn('font-mono text-[11px] lg:hidden', orb !== 'ok' ? 'text-highlight' : 'text-muted-foreground')} aria-live="polite">
           {status}
         </span>
@@ -167,6 +189,9 @@ export default function App() {
           <button type="button" onClick={() => setCmdOpen(true)} className="hidden h-9 items-center gap-2 rounded-full border border-border bg-field pr-1.5 pl-3 text-[13px] text-muted-foreground transition-colors hover:border-border-strong xl:flex">
             <Search className="size-4" /> Buscar o pedir algo <Kbd className="ml-4">⌘K</Kbd>
           </button>
+          <Button variant="outline" size="sm" shape="pill" className="border-warning/40 text-warning hover:bg-warning/10 hover:text-warning" onClick={() => setIdeasOpen(true)}>
+            <Lightbulb /> <span className="max-sm:sr-only">Ideas</span> <span className="font-mono text-[11px]">{IDEAS.length}</span>
+          </Button>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon" shape="pill" className="relative" onClick={() => setInboxOpen(true)} aria-label={`Bandeja, ${unread} sin leer`}>
@@ -189,12 +214,18 @@ export default function App() {
 
       <main id="main" className={cn('relative min-h-0 flex-1 overflow-x-hidden', view === 'chat' ? 'flex flex-col overflow-y-hidden' : 'overflow-y-auto overscroll-contain')}>
         <div className={cn('mx-auto w-full max-w-6xl px-4 pt-2 lg:px-10 lg:pt-6', view === 'chat' ? 'flex min-h-0 flex-1 flex-col pb-3' : 'pb-10')}>
+          {loading && view !== 'chat' ? (
+            <ViewSkeleton view={view} />
+          ) : (
+            <>
           {view === 'today' && <Today go={go} />}
-          {view === 'chat' && <Chat />}
+          {view === 'chat' && <Chat go={go} />}
           {view === 'tasks' && <Tasks />}
           {view === 'notes' && <Notes />}
           {view === 'finance' && <Finance />}
           {view === 'monitor' && <Monitor />}
+            </>
+          )}
         </div>
       </main>
 
@@ -264,6 +295,7 @@ export default function App() {
       </Drawer>
 
       <InboxSheet open={inboxOpen} onOpenChange={setInboxOpen} go={go} />
+      <IdeasSheet open={ideasOpen} onOpenChange={setIdeasOpen} go={go} />
       <SettingsSheet open={settingsOpen} onOpenChange={setSettingsOpen} />
       <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} go={go} />
       <Toaster theme={resolvedTheme} position="bottom-right" mobileOffset={{ bottom: 'calc(env(safe-area-inset-bottom) + 72px)' }} />
@@ -295,7 +327,9 @@ function InboxSheet({ open, onOpenChange, go }: { open: boolean; onOpenChange: (
               { value: 'unread', label: `Sin leer (${inbox.filter((i) => !i.read).length})` },
             ]}
           />
-          {items.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Bandeja vacía. Bien bien bien.</p>}
+          {items.length === 0 && (
+            <RockyEmpty icon={PartyPopper} title="Bandeja al día" line="Nada nuevo. Bien bien bien. Te aviso si algo cambia." action={filter === 'unread' ? 'Ver todo' : undefined} onAction={() => setFilter('all')} />
+          )}
           {items.map((i) => {
             const [Icon, tone] = KIND[i.kind]
             return (
@@ -339,7 +373,14 @@ function InboxSheet({ open, onOpenChange, go }: { open: boolean; onOpenChange: (
                     <Button size="sm" variant="ghost" onClick={() => markRead(i.id, !i.read)}>
                       {i.read ? 'Marcar sin leer' : 'Marcar leído'}
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => dismiss(i.id)}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        dismiss(i.id)
+                        chime('notice')
+                      }}
+                    >
                       Archivar
                     </Button>
                   </div>
@@ -358,6 +399,7 @@ function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   const { theme, setTheme } = useTheme()
   const [briefing, setBriefing] = useState(true)
   const [lead, setLead] = useState('15')
+  const [sound, setSoundState] = useState(getSound())
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="sm:max-w-md">
@@ -418,6 +460,30 @@ function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            </Group>
+          </Section>
+          <Section title="Sonido" action={<IdeaTag id="chime" />}>
+            <Group>
+              <div className="flex items-center gap-3 px-3.5 py-[11px]">
+                <span className="grid size-[34px] shrink-0 place-items-center rounded-lg bg-highlight/14 text-highlight">
+                  <Music className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span id="st-sound" className="block text-sm font-medium">
+                    Acordes de Rocky
+                  </span>
+                  <span className="block text-xs text-muted-foreground">Al completar, responder y terminar el enfoque</span>
+                </span>
+                <Switch
+                  checked={sound}
+                  onCheckedChange={(v) => {
+                    setSound(v)
+                    setSoundState(v)
+                    if (v) chime('done')
+                  }}
+                  aria-labelledby="st-sound"
+                />
               </div>
             </Group>
           </Section>
@@ -484,5 +550,69 @@ function CommandPalette({ open, onOpenChange, go }: { open: boolean; onOpenChang
         </CommandGroup>
       </CommandList>
     </CommandDialog>
+  )
+}
+
+// ── Ideas ─────────────────────────────────────────────────────────────────────
+function IdeasSheet({ open, onOpenChange, go }: { open: boolean; onOpenChange: (o: boolean) => void; go: (v: View) => void }) {
+  const { show, set } = useIdeaTags()
+  const groups = [...new Set(IDEAS.map((i) => i.group))]
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="sm:max-w-md">
+        <SheetHeader>
+          <SheetTitle className="flex items-center gap-2">
+            <Lightbulb className="size-[18px] text-warning" /> Ideas para Rocky
+          </SheetTitle>
+          <SheetDescription>{IDEAS.length} mejoras visuales funcionando en esta prueba. Toca «Ver» para ir a cada una.</SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-col gap-5 px-[18px] pb-[18px]">
+          <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3">
+            <span className="min-w-0 flex-1">
+              <span id="st-tags" className="block text-sm font-medium">
+                Marcar las ideas en la app
+              </span>
+              <span className="block text-xs text-muted-foreground">Etiqueta «Idea» junto a cada elemento nuevo</span>
+            </span>
+            <Switch checked={show} onCheckedChange={set} aria-labelledby="st-tags" />
+          </div>
+          <p className="flex gap-3 text-xs text-muted-foreground">
+            <span>★ más impacto</span>
+            <span>⚡ rápida de hacer</span>
+          </p>
+          {groups.map((g) => (
+            <Section key={g} title={g}>
+              <div className="flex flex-col gap-2">
+                {IDEAS.filter((i) => i.group === g).map((i) => (
+                  <div key={i.id} className="flex items-start gap-3 rounded-xl border border-border p-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium">
+                        {i.big && <span className="text-warning">★ </span>}
+                        {i.quick && <span className="text-highlight">⚡ </span>}
+                        {i.title}
+                      </p>
+                      <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{i.detail}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        onOpenChange(false)
+                        go(i.view)
+                      }}
+                    >
+                      Ver
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          ))}
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            No se ven aquí: el ícono teñido de iOS 18 y la pantalla de arranque de la PWA (necesitan la app instalada), y la migración de Rocky a @rocky/ui.
+          </p>
+        </div>
+      </SheetContent>
+    </Sheet>
   )
 }

@@ -42,6 +42,8 @@ import {
 } from '@rocky/ui'
 import { CATEGORIES, money, parseLocal, useRocky } from '../store'
 import { ViewHeader } from '../ui'
+import { IdeaTag } from '../ideas'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@rocky/ui'
 
 const TREND = [
   { m: 'Jul', gasto: 7400, ingreso: 18500 },
@@ -135,6 +137,11 @@ export function Finance() {
             </div>
           </Section>
         </Card>
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <Breakdown />
+        <Heatmap />
       </div>
 
       <Section title="Movimientos" count={txs.length}>
@@ -258,5 +265,107 @@ function TxDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boo
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Desglose del mes: barra apilada con el tono de cada categoría. */
+function Breakdown() {
+  const { txs } = useRocky()
+  const rows = CATEGORIES.map((c) => ({ c, v: -txs.filter((t) => t.category === c.value && t.amount < 0).reduce((s, t) => s + t.amount, 0) }))
+    .filter((r) => r.v > 0)
+    .sort((a, b) => b.v - a.v)
+  const total = rows.reduce((s, r) => s + r.v, 0)
+  return (
+    <Card className="gap-4 p-5">
+      <div className="flex items-center gap-2">
+        <h2 className="text-[10.5px] font-medium tracking-[0.09em] text-highlight uppercase">En qué se fue</h2>
+        <IdeaTag id="breakdown" />
+        <span className="ml-auto font-mono text-xs text-muted-foreground tabular-nums">{money(total)}</span>
+      </div>
+      <div className="flex h-3 overflow-hidden rounded-full bg-border" role="img" aria-label="Gasto por categoría">
+        {rows.map(({ c, v }) => (
+          <div key={c.value} className="rk-tone-dot h-full border-r-2 border-background last:border-r-0" style={{ width: `${(v / total) * 100}%`, ['--tc' as string]: `var(--tone-${c.tone})` }} />
+        ))}
+      </div>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
+        {rows.map(({ c, v }) => (
+          <li key={c.value} className="flex items-center gap-2 text-sm">
+            <span className="rk-tone-dot size-2 shrink-0 rounded-[3px]" style={{ ['--tc' as string]: `var(--tone-${c.tone})` }} />
+            <span className="min-w-0 flex-1 truncate text-foreground-2">{c.label}</span>
+            <span className="font-mono text-xs text-muted-foreground tabular-nums">{Math.round((v / total) * 100)} %</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+/** Mapa de calor: 8 semanas, un cuadro por día; más intenso = más gasto. Datos de ejemplo. */
+function Heatmap() {
+  const weeks = 8
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const startDay = new Date(today)
+  startDay.setDate(today.getDate() - ((today.getDay() + 6) % 7) - (weeks - 1) * 7)
+  const cells = Array.from({ length: weeks * 7 }, (_, i) => {
+    const d = new Date(startDay)
+    d.setDate(startDay.getDate() + i)
+    const future = d > today
+    // Patrón de ejemplo: más gasto en fin de semana y en quincena.
+    const base = ((d.getDate() * 37 + d.getMonth() * 11) % 9) * 60
+    const weekend = d.getDay() === 0 || d.getDay() === 6 ? 520 : 0
+    const payday = d.getDate() === 15 || d.getDate() === 30 ? 900 : 0
+    return { d, v: future ? -1 : base + weekend + payday }
+  })
+  const max = Math.max(...cells.map((c) => c.v))
+  const level = (v: number) => (v < 0 ? -1 : v === 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4)))
+  const fmt = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short' })
+  const op = ['0', '0.22', '0.45', '0.7', '1']
+  return (
+    <Card className="gap-4 p-5">
+      <div className="flex items-center gap-2">
+        <h2 className="text-[10.5px] font-medium tracking-[0.09em] text-highlight uppercase">Gasto por día</h2>
+        <IdeaTag id="heatmap" />
+        <span className="ml-auto text-xs text-muted-foreground">8 semanas</span>
+      </div>
+      <div className="flex gap-2">
+        <div className="grid grid-rows-7 gap-1 pt-0.5 font-mono text-[9.5px] text-muted-foreground">
+          {['L', '', 'X', '', 'V', '', 'D'].map((l, i) => (
+            <span key={i} className="flex h-4 items-center sm:h-[18px]">
+              {l}
+            </span>
+          ))}
+        </div>
+        <div className="grid grid-flow-col grid-rows-7 gap-1">
+          {cells.map(({ d, v }, i) => {
+            const lv = level(v)
+            return (
+              <Tooltip key={i}>
+                <TooltipTrigger asChild>
+                  <span
+                    tabIndex={lv < 0 ? -1 : 0}
+                    className={`size-4 rounded-[4px] sm:size-[18px] ${lv < 0 ? 'bg-transparent' : lv === 0 ? 'bg-border' : 'bg-highlight'} ${d.getTime() === today.getTime() ? 'ring-1 ring-foreground/60' : ''}`}
+                    style={lv > 0 ? { opacity: op[lv] } : undefined}
+                    aria-label={lv < 0 ? undefined : `${fmt.format(d)}: ${money(v)}`}
+                  />
+                </TooltipTrigger>
+                {lv >= 0 && (
+                  <TooltipContent>
+                    {fmt.format(d).replace('.', '')} · <span className="font-mono">{money(v)}</span>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            )
+          })}
+        </div>
+      </div>
+      <div className="flex items-center justify-end gap-1.5 text-[11px] text-muted-foreground">
+        Menos
+        {[0, 1, 2, 3, 4].map((l) => (
+          <span key={l} className={`size-3 rounded-[3px] ${l === 0 ? 'bg-border' : 'bg-highlight'}`} style={l ? { opacity: op[l] } : undefined} />
+        ))}
+        Más
+      </div>
+    </Card>
   )
 }
