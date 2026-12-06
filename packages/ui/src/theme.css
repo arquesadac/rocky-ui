@@ -1,0 +1,272 @@
+/*
+ * @rocky/ui · tema
+ * Uso (Tailwind v4):
+ *   @import 'tailwindcss';
+ *   @import '@rocky/ui/theme.css';
+ *
+ * Paleta "Tinta y papel": tinta #151515 y crema #EEE3CC para todo, y un solo resalte verde
+ * (#00C285 en tinta, #007A54 en papel) reservado para estados vivos: vista activa, datos en vivo,
+ * paso completado, enlaces de acción. El botón principal es crema sobre tinta / tinta sobre papel.
+ *
+ * Temas: oscuro (tinta) por defecto. <html data-theme="light"> para papel y
+ * data-theme="system" para seguir al sistema operativo.
+ */
+
+/* Escanea los componentes compilados del paquete para generar sus clases. */
+@source "../dist";
+
+/* Casi nunca hace falta (los tokens ya cambian solos); para excepciones del tema papel: light:… */
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+/* Teléfono acostado: poca altura. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 520px));
+
+/* ── Valores crudos: tinta (oscuro, por defecto) ───────────────────────────── */
+:root {
+  --rk-bg: #151515;
+  --rk-fg: #eee3cc;
+  --rk-fg-2: #b1a999;
+  --rk-fg-muted: #938c7f;
+  --rk-surface: rgb(238 227 204 / 0.04);
+  --rk-hover: #262624;
+  --rk-input: #22211f;
+  --rk-border: #2b2a27;
+  --rk-border-strong: #3c3a36;
+  --rk-popover: #201f1d;
+  --rk-ring: #8c867a;
+  --rk-primary: #eee3cc;
+  --rk-primary-hover: #d9cfba;
+  --rk-on-primary: #151515;
+  --rk-accent: #00c285;
+  --rk-accent-hover: #00a873;
+  --rk-on-accent: #151515;
+  --rk-danger: #e5674f;
+  --rk-on-danger: #151515;
+  --rk-warning: #e9b45a;
+  --rk-scrim: rgb(0 0 0 / 0.6);
+  --rk-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.6);
+  /* Tonos de categoría: solo en icono, etiqueta y punto del filtro. */
+  --rk-tone-blue: #8fb4f0;
+  --rk-tone-amber: #e3b25e;
+  --rk-tone-violet: #c39cf0;
+  --rk-tone-teal: #7ccfc4;
+  --rk-tone-coral: #ee9d7a;
+  --rk-tone-olive: #a8c879;
+  --rk-tone-rose: #e48fb3;
+  color-scheme: dark;
+}
+
+/* ── Papel (claro) ─────────────────────────────────────────────────────────── */
+:root[data-theme='light'],
+[data-theme='light'] {
+  --rk-bg: #f4eddd;
+  --rk-fg: #151515;
+  --rk-fg-2: #53514d;
+  --rk-fg-muted: #65635d;
+  --rk-surface: rgb(255 255 255 / 0.55);
+  --rk-hover: #e4ddcf;
+  --rk-input: #e9e2d3;
+  --rk-border: #d9d3c5;
+  --rk-border-strong: #c7c2b5;
+  --rk-popover: #f8f3e8;
+  --rk-ring: #79766f;
+  --rk-primary: #151515;
+  --rk-primary-hover: #2e2d2a;
+  --rk-on-primary: #eee3cc;
+  --rk-accent: #007a54;
+  --rk-accent-hover: #006646;
+  --rk-on-accent: #ffffff;
+  --rk-danger: #b3402b;
+  --rk-on-danger: #ffffff;
+  --rk-warning: #9a6512;
+  --rk-scrim: rgb(21 21 21 / 0.35);
+  --rk-shadow: 0 30px 60px -28px rgb(60 40 0 / 0.35);
+  --rk-tone-blue: #2f5fa8;
+  --rk-tone-amber: #8a6110;
+  --rk-tone-violet: #7343b0;
+  --rk-tone-teal: #1d7a6f;
+  --rk-tone-coral: #a8492a;
+  --rk-tone-olive: #4f6f1f;
+  --rk-tone-rose: #a33a6b;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    --rk-bg: #f4eddd;
+    --rk-fg: #151515;
+    --rk-fg-2: #53514d;
+    --rk-fg-muted: #65635d;
+    --rk-surface: rgb(255 255 255 / 0.55);
+    --rk-hover: #e4ddcf;
+    --rk-input: #e9e2d3;
+    --rk-border: #d9d3c5;
+    --rk-border-strong: #c7c2b5;
+    --rk-popover: #f8f3e8;
+    --rk-ring: #79766f;
+    --rk-primary: #151515;
+    --rk-primary-hover: #2e2d2a;
+    --rk-on-primary: #eee3cc;
+    --rk-accent: #007a54;
+    --rk-accent-hover: #006646;
+    --rk-on-accent: #ffffff;
+    --rk-danger: #b3402b;
+    --rk-on-danger: #ffffff;
+    --rk-warning: #9a6512;
+    --rk-scrim: rgb(21 21 21 / 0.35);
+    --rk-shadow: 0 30px 60px -28px rgb(60 40 0 / 0.35);
+    --rk-tone-blue: #2f5fa8;
+    --rk-tone-amber: #8a6110;
+    --rk-tone-violet: #7343b0;
+    --rk-tone-teal: #1d7a6f;
+    --rk-tone-coral: #a8492a;
+    --rk-tone-olive: #4f6f1f;
+    --rk-tone-rose: #a33a6b;
+    color-scheme: light;
+  }
+}
+
+/* ── Tokens de Tailwind (nombres compatibles con shadcn) ───────────────────── */
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --color-ink: #151515;
+  --color-cream: #eee3cc;
+
+  /* Radios fijos del sistema: controles, tarjetas, paneles y diálogos. */
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 18px;
+
+  --animate-rk-fade-in: rk-fade-in 200ms ease-out;
+  --animate-rk-rise: rk-rise 200ms ease-out;
+}
+
+@theme inline {
+  --color-background: var(--rk-bg);
+  --color-foreground: var(--rk-fg);
+  --color-foreground-2: var(--rk-fg-2);
+  --color-muted-foreground: var(--rk-fg-muted);
+  --color-surface: var(--rk-surface);
+  --color-card: var(--rk-surface);
+  --color-card-foreground: var(--rk-fg);
+  --color-muted: var(--rk-hover);
+  --color-hover: var(--rk-hover);
+  --color-input: var(--rk-input);
+  --color-border: var(--rk-border);
+  --color-border-strong: var(--rk-border-strong);
+  --color-popover: var(--rk-popover);
+  --color-popover-foreground: var(--rk-fg);
+  --color-ring: var(--rk-ring);
+  --color-primary: var(--rk-primary);
+  --color-primary-hover: var(--rk-primary-hover);
+  --color-primary-foreground: var(--rk-on-primary);
+  --color-accent: var(--rk-accent);
+  --color-accent-hover: var(--rk-accent-hover);
+  --color-accent-foreground: var(--rk-on-accent);
+  --color-destructive: var(--rk-danger);
+  --color-destructive-foreground: var(--rk-on-danger);
+  --color-warning: var(--rk-warning);
+  --color-scrim: var(--rk-scrim);
+
+  --color-tone-blue: var(--rk-tone-blue);
+  --color-tone-amber: var(--rk-tone-amber);
+  --color-tone-violet: var(--rk-tone-violet);
+  --color-tone-teal: var(--rk-tone-teal);
+  --color-tone-coral: var(--rk-tone-coral);
+  --color-tone-olive: var(--rk-tone-olive);
+  --color-tone-rose: var(--rk-tone-rose);
+
+  --shadow-panel: var(--rk-shadow);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--rk-ring) 35%, transparent);
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────────── */
+@layer base {
+  * { border-color: var(--rk-border); -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { background-color: var(--rk-bg); color: var(--rk-fg); }
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    overscroll-behavior: none;
+  }
+  ::selection { background: color-mix(in srgb, var(--rk-accent) 28%, transparent); }
+  * { scrollbar-width: thin; scrollbar-color: var(--rk-border-strong) transparent; }
+
+  /* Foco por teclado: anillo neutro, nunca verde. El verde es para estados. */
+  :focus-visible { outline: 2px solid var(--rk-ring); outline-offset: 2px; }
+
+  button, a, [role='button'] { touch-action: manipulation; }
+
+  /* Evita el zoom de iOS al enfocar: 16 px en el teléfono, 14 px desde md. */
+  input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select { font-size: 1rem; }
+  @media (min-width: 768px) {
+    input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select { font-size: 0.875rem; }
+  }
+
+  input[type='radio'], input[type='range'] { accent-color: var(--rk-accent); }
+
+  /* Casilla propia: borde fino y, marcada, verde con la palomita en el color de contraste. */
+  input[type='checkbox'] {
+    appearance: none;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--rk-border-strong);
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 120ms, border-color 120ms;
+  }
+  input[type='checkbox']:hover { border-color: var(--rk-ring); }
+  input[type='checkbox']:checked {
+    border-color: var(--rk-accent);
+    background-color: var(--rk-accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23151515' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    background-position: center;
+    background-size: 78%;
+    background-repeat: no-repeat;
+  }
+  [data-theme='light'] input[type='checkbox']:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+  input[type='checkbox']:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+/* ── Piezas que no se expresan bien con utilidades ─────────────────────────── */
+@layer components {
+  /* Tono de categoría: el elemento define --tc (p. ej. con toneStyle('blue')). */
+  .rk-tone-tile { background-color: color-mix(in srgb, var(--tc) 15%, transparent); color: var(--tc); }
+  .rk-tone-chip { background-color: color-mix(in srgb, var(--tc) 14%, transparent); color: var(--tc); }
+  .rk-tone-dot { background-color: var(--tc); }
+  .rk-tone-text { color: var(--tc); }
+
+  /* Diálogo: hoja desde abajo en el teléfono, leve zoom en el PC. */
+  .rk-dialog[open] { animation: rk-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .rk-dialog[open]::backdrop { background: var(--rk-scrim); backdrop-filter: blur(2px); animation: rk-fade-in 200ms ease-out; }
+  @media (min-width: 640px) {
+    .rk-dialog[open] { animation-name: rk-pop-in; animation-duration: 160ms; }
+  }
+  .rk-menu { animation: rk-pop-in 120ms ease-out; transform-origin: top right; }
+  .rk-pop { z-index: 60; animation: rk-pop-in 110ms ease-out; transform-origin: top left; }
+  .rk-pop::backdrop { background: transparent; }
+
+  /* Deslizador: pista fina y perilla verde. */
+  .rk-range { appearance: none; height: 20px; background: transparent; cursor: pointer; }
+  .rk-range::-webkit-slider-runnable-track { height: 4px; border-radius: 999px; background: var(--rk-border-strong); }
+  .rk-range::-moz-range-track { height: 4px; border-radius: 999px; background: var(--rk-border-strong); }
+  .rk-range::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--rk-accent); }
+  .rk-range::-webkit-slider-thumb { appearance: none; margin-top: -6px; width: 16px; height: 16px; border-radius: 999px; background: var(--rk-accent); border: 2px solid var(--rk-bg); box-shadow: 0 0 0 1px var(--rk-accent); }
+  .rk-range::-moz-range-thumb { width: 14px; height: 14px; border-radius: 999px; background: var(--rk-accent); border: 2px solid var(--rk-bg); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rk-dialog[open], .rk-dialog[open]::backdrop, .rk-menu, .rk-pop { animation: none; }
+  }
+}
+
+@keyframes rk-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rk-pop-in { from { transform: scale(0.97); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rk-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rk-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

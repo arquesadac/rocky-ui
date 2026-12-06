@@ -1,0 +1,10 @@
+{
+  "name": "rocky-ui-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "dev": "pnpm --filter @rocky/ui build && pnpm --filter docs dev",
+    "build": "pnpm --filter @rocky/ui build && pnpm --filter docs build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
