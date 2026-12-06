@@ -1,20 +1,7 @@
 import { useState } from 'react'
 import { Check, Inbox, Mail, MailPlus, RefreshCw, ScanText, ShieldCheck, Undo2, X } from 'lucide-react'
-import {
-  Badge,
-  Button,
-  ChipGroup,
-  IconTile,
-  Segmented,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  cn,
-  toast,
-} from '@rocky/ui'
+import { Badge, Button, ChipGroup, IconTile, Segmented, Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, cn } from '@rocky/ui'
+import { toast } from '@rocky/ui/sonner'
 import { CATEGORIES, money, relTime, titleCase, useRocky, type BankMail, type Detection } from '../store'
 import { IdeaTag } from '../ideas'
 

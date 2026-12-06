@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, ChevronDown, CircleDot, Loader2, RotateCcw, ShieldCheck, Stethoscope, Wand2, XCircle, Zap } from 'lucide-react'
-import { Badge, Button, Collapsible, CollapsibleContent, CollapsibleTrigger, IconTile, Orb, Segmented, cn, toast } from '@rocky/ui'
+import { Badge, Button, Collapsible, CollapsibleContent, CollapsibleTrigger, IconTile, Orb, Segmented, cn } from '@rocky/ui'
+import { toast } from '@rocky/ui/sonner'
 import { relTime, useRocky, type Autonomy, type Incident, type StepState } from '../store'
 import { IdeaTag } from '../ideas'
 

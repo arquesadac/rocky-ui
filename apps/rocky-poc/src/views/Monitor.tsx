@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts'
 import { Box, Globe, RefreshCw, Server, ShieldCheck } from 'lucide-react'
-import { Badge, Button, Card, Eyebrow, IconTile, Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle, Progress, Section, Segmented, toast } from '@rocky/ui'
+import { Badge, Button, Card, Eyebrow, IconTile, Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle, Progress, Section, Segmented } from '@rocky/ui'
+import { toast } from '@rocky/ui/sonner'
 import { ViewHeader } from '../ui'
 import { IdeaTag } from '../ideas'
 import { useRocky } from '../store'
 import { AutofixPanel, IncidentCard, IncidentHistory, isDown, useOpenIncident } from './Autofix'
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@rocky/ui'
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@rocky/ui/chart'
 
 const HOST = [
   { label: 'CPU', value: 23, sub: '4 núcleos', warn: 75, danger: 90 },

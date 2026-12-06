@@ -29,7 +29,7 @@ pnpm add @rocky/ui lucide-react @fontsource-variable/inter @fontsource-variable/
   <TooltipProvider>
     <ConfirmProvider>
       <App />
-      <Toaster />
+      <Toaster />          {/* de @rocky/ui/sonner: requiere sonner */}
     </ConfirmProvider>
   </TooltipProvider>
 </ThemeProvider>
@@ -76,13 +76,21 @@ Variantes añadidas: `Button` (`highlight`, `xl`, `shape="pill"`, `loading`), `T
 
 ## Dependencias
 
-Radix UI (`radix-ui`), cmdk, vaul, sonner, input-otp, react-day-picker 10, embla-carousel, react-resizable-panels 4, recharts 3, react-hook-form, @tanstack/react-table 9, tw-animate-css.
+El núcleo (`@rocky/ui`) solo instala Radix UI (`radix-ui`), react-day-picker 10, tw-animate-css y las utilidades de clases.
 
-## Desarrollo
+Los componentes con librería propia van en subrutas, y esa librería es una dependencia opcional: se instala solo en la app que los use.
 
-```bash
-pnpm install
-pnpm dev        # compila @rocky/ui y abre la guía
-pnpm build
-pnpm typecheck
-```
+| Importar desde | Componentes | Instalar en la app |
+| --- | --- | --- |
+| `@rocky/ui/chart` | Chart | `recharts` |
+| `@rocky/ui/command` | Command | `cmdk` |
+| `@rocky/ui/combobox` | Combobox (con búsqueda) | `cmdk` |
+| `@rocky/ui/drawer` | Drawer | `vaul` |
+| `@rocky/ui/sonner` | Toaster, toast | `sonner` |
+| `@rocky/ui/carousel` | Carousel | `embla-carousel-react` |
+| `@rocky/ui/input-otp` | InputOTP | `input-otp` |
+| `@rocky/ui/data-table` | DataTable | `@tanstack/react-table` |
+| `@rocky/ui/form` | Form | `react-hook-form` |
+| `@rocky/ui/resizable` | Resizable | `react-resizable-panels` |
+
+`Autocomplete` (texto libre con sugerencias) sigue en el núcleo.

@@ -1,25 +1,7 @@
 import { useState } from 'react'
 import { NotebookPen, Pin, Plus, Search, Trash2 } from 'lucide-react'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Field,
-  FieldLabel,
-  Input,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  Switch,
-  Label,
-  Textarea,
-  toast,
-  useConfirm,
-} from '@rocky/ui'
+import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldLabel, Input, InputGroup, InputGroupAddon, InputGroupInput, Switch, Label, Textarea, useConfirm } from '@rocky/ui'
+import { toast } from '@rocky/ui/sonner'
 import { relTime, useRocky, type Note } from '../store'
 import { ViewHeader } from '../ui'
 

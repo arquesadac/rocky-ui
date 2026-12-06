@@ -1,45 +1,9 @@
 import { useState } from 'react'
 import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts'
 import { ArrowDownRight, ArrowUpRight, Mail, PiggyBank, Plus, Receipt, Wallet } from 'lucide-react'
-import {
-  Badge,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  ChipGroup,
-  DatePicker,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Field,
-  FieldLabel,
-  IconTile,
-  Input,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-  Progress,
-  Section,
-  Segmented,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  toast,
-  type ChartConfig,
-} from '@rocky/ui'
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle, ChipGroup, DatePicker, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldLabel, IconTile, Input, InputGroup, InputGroupAddon, InputGroupInput, InputGroupText, Progress, Section, Segmented, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@rocky/ui'
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@rocky/ui/chart'
+import { toast } from '@rocky/ui/sonner'
 import { CATEGORIES, money, parseLocal, useRocky } from '../store'
 import { ViewHeader } from '../ui'
 import { IdeaTag } from '../ideas'

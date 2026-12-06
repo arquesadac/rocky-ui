@@ -1,50 +1,7 @@
 import { useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { CalendarClock, Check, Columns3, List, MoreHorizontal, PartyPopper, Plus, Repeat, Search, Trash2 } from 'lucide-react'
-import {
-  Badge,
-  Button,
-  Checkbox,
-  ChipGroup,
-  DatePicker,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  Field,
-  FieldGroup,
-  FieldLabel,
-  Input,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  Textarea,
-  ToneDot,
-  toast,
-  useConfirm,
-  cn,
-} from '@rocky/ui'
+import { Badge, Button, Checkbox, ChipGroup, DatePicker, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, Field, FieldGroup, FieldLabel, Input, InputGroup, InputGroupAddon, InputGroupInput, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, Tabs, TabsList, TabsTrigger, Textarea, ToneDot, useConfirm, cn } from '@rocky/ui'
+import { toast } from '@rocky/ui/sonner'
 import { PROJECTS, parseLocal, useRocky, when, type Task, type TaskStatus } from '../store'
 import { ViewHeader } from '../ui'
 import { IdeaTag, RockyEmpty } from '../ideas'

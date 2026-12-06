@@ -1,6 +1,6 @@
 {
   "name": "@rocky/ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Framework de UI de Rocky: API de shadcn/ui sobre Radix con el lenguaje visual tinta, crema y un solo resalte verde.",
   "type": "module",
   "sideEffects": [
@@ -15,6 +15,46 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./chart": {
+      "types": "./dist/components/chart.d.ts",
+      "import": "./dist/components/chart.js"
+    },
+    "./command": {
+      "types": "./dist/components/command.d.ts",
+      "import": "./dist/components/command.js"
+    },
+    "./combobox": {
+      "types": "./dist/components/combobox.d.ts",
+      "import": "./dist/components/combobox.js"
+    },
+    "./drawer": {
+      "types": "./dist/components/drawer.d.ts",
+      "import": "./dist/components/drawer.js"
+    },
+    "./sonner": {
+      "types": "./dist/components/sonner.d.ts",
+      "import": "./dist/components/sonner.js"
+    },
+    "./carousel": {
+      "types": "./dist/components/carousel.d.ts",
+      "import": "./dist/components/carousel.js"
+    },
+    "./input-otp": {
+      "types": "./dist/components/input-otp.d.ts",
+      "import": "./dist/components/input-otp.js"
+    },
+    "./data-table": {
+      "types": "./dist/components/data-table.d.ts",
+      "import": "./dist/components/data-table.js"
+    },
+    "./form": {
+      "types": "./dist/components/form.d.ts",
+      "import": "./dist/components/form.js"
+    },
+    "./resizable": {
+      "types": "./dist/components/resizable.d.ts",
+      "import": "./dist/components/resizable.js"
+    },
     "./theme.css": "./src/theme.css"
   },
   "scripts": {
@@ -22,36 +62,73 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "peerDependencies": {
+    "@tanstack/react-table": "^9.3.1",
+    "cmdk": "^1.1.1",
+    "embla-carousel-react": "^8.6.0",
+    "input-otp": "^1.5.0",
     "lucide-react": ">=1.0.0",
     "react": ">=19",
     "react-dom": ">=19",
-    "tailwindcss": ">=4.1"
-  },
-  "dependencies": {
-    "@tanstack/react-table": "^9.3.1",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "cmdk": "^1.1.1",
-    "date-fns": "^4.4.0",
-    "embla-carousel-react": "^8.6.0",
-    "input-otp": "^1.5.0",
-    "radix-ui": "^1.8.2",
-    "react-day-picker": "^10.0.2",
     "react-hook-form": "^7.93.0",
     "react-resizable-panels": "^4.27.1",
     "recharts": "^3.11.3",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.1",
-    "tw-animate-css": "^1.4.0",
+    "tailwindcss": ">=4.1",
     "vaul": "^1.1.2"
   },
+  "peerDependenciesMeta": {
+    "@tanstack/react-table": {
+      "optional": true
+    },
+    "cmdk": {
+      "optional": true
+    },
+    "embla-carousel-react": {
+      "optional": true
+    },
+    "input-otp": {
+      "optional": true
+    },
+    "react-hook-form": {
+      "optional": true
+    },
+    "react-resizable-panels": {
+      "optional": true
+    },
+    "recharts": {
+      "optional": true
+    },
+    "sonner": {
+      "optional": true
+    },
+    "vaul": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "radix-ui": "^1.8.2",
+    "react-day-picker": "^10.0.2",
+    "tailwind-merge": "^3.7.1",
+    "tw-animate-css": "^1.4.0"
+  },
   "devDependencies": {
+    "@tanstack/react-table": "^9.3.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "cmdk": "^1.1.1",
+    "embla-carousel-react": "^8.6.0",
+    "input-otp": "^1.5.0",
     "lucide-react": "^1.83.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^5.9.0"
+    "react-hook-form": "^7.93.0",
+    "react-resizable-panels": "^4.27.1",
+    "recharts": "^3.11.3",
+    "sonner": "^2.0.8",
+    "typescript": "^5.9.0",
+    "vaul": "^1.1.2"
   },
   "keywords": [
     "react",

@@ -1,20 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, Pin, Plus, Server, ShieldCheck, Square, Timer } from 'lucide-react'
-import {
-  Badge,
-  Button,
-  Card,
-  Checkbox,
-  Eyebrow,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  LiveValue,
-  Progress,
-  Segmented,
-  toast,
-} from '@rocky/ui'
+import { Badge, Button, Card, Checkbox, Eyebrow, InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, LiveValue, Progress, Segmented } from '@rocky/ui'
+import { toast } from '@rocky/ui/sonner'
 import { PROJECTS, clock, parseLocal, relTime, useRocky, when, type Task } from '../store'
 import { IdeaTag } from '../ideas'
 import { RichText } from '../ui'

@@ -1,40 +1,8 @@
 import { Fragment, useEffect, useState } from 'react'
 import { BookOpen, Boxes, LayoutTemplate, Monitor, Moon, Palette, Search, Sun, Type } from 'lucide-react'
-import {
-  Badge,
-  Button,
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  Eyebrow,
-  Kbd,
-  Orb,
-  Segmented,
-  Separator,
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarRail,
-  SidebarTrigger,
-  Toaster,
-  TONES,
-  ToneDot,
-  useSidebar,
-  useTheme,
-  type Theme,
-} from '@rocky/ui'
+import { Badge, Button, Eyebrow, Kbd, Orb, Segmented, Separator, Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, TONES, ToneDot, useSidebar, useTheme, type Theme } from '@rocky/ui'
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@rocky/ui/command'
+import { Toaster } from '@rocky/ui/sonner'
 import { CodeBlock, type DemoGroup } from './demos/kit'
 import { formGroups } from './demos/forms'
 import { overlayGroups } from './demos/overlays'

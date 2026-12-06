@@ -1,21 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ArrowRight, Brain, Check, Cloud, Cpu, Mic, Send, Smartphone, X } from 'lucide-react'
-import {
-  Badge,
-  Button,
-  Checkbox,
-  IconTile,
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-  Orb,
-  Progress,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  toast,
-} from '@rocky/ui'
+import { Badge, Button, Checkbox, IconTile, InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea, Orb, Progress, Tooltip, TooltipContent, TooltipTrigger } from '@rocky/ui'
+import { toast } from '@rocky/ui/sonner'
 import { CATEGORIES, money, useRocky, when, type ChatCard, type Msg } from '../store'
 import { IdeaTag } from '../ideas'
 import { RichText } from '../ui'
