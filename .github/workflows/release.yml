@@ -1,0 +1,31 @@
+# Publica @rocky/ui como .tgz en una release de GitHub al subir un tag vX.Y.Z.
+# Rocky lo instala desde esa URL: así pnpm --frozen-lockfile funciona (instalar desde una subcarpeta del repo no).
+name: Release
+
+on:
+  push: { tags: ['v*'] }
+
+permissions:
+  contents: write
+
+jobs:
+  paquete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: El tag coincide con la versión del paquete
+        run: |
+          version=$(node -p "require('./packages/ui/package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "El tag $GITHUB_REF_NAME no coincide con packages/ui/package.json ($version)."; exit 1
+          fi
+      - run: pnpm --filter @rocky/ui build
+      - run: pnpm pack --pack-destination ../../out
+        working-directory: packages/ui
+      - name: Crear la release con el .tgz
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" out/*.tgz --title "$GITHUB_REF_NAME" --generate-notes
