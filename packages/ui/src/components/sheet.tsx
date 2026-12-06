@@ -23,9 +23,9 @@ export function SheetContent({ className, children, side = 'right', showCloseBut
         }}
         className={cn(
           'fixed z-50 flex flex-col gap-4 bg-popover text-popover-foreground shadow-panel transition ease-in-out outline-none data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-300',
-          side === 'right' && 'top-0 right-0 h-(--visual-viewport-height) overflow-y-auto w-[85%] border-l border-border pr-[env(safe-area-inset-right)] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm',
-          side === 'left' && 'top-0 left-0 h-(--visual-viewport-height) overflow-y-auto w-[85%] border-r border-border pl-[env(safe-area-inset-left)] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm',
-          side === 'top' && 'inset-x-0 top-0 h-auto rounded-b-2xl border-b border-border pt-[env(safe-area-inset-top)] data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
+          side === 'right' && 'top-(--visual-viewport-top) right-0 h-(--visual-viewport-height) overflow-y-auto w-[85%] border-l border-border pr-[env(safe-area-inset-right)] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm',
+          side === 'left' && 'top-(--visual-viewport-top) left-0 h-(--visual-viewport-height) overflow-y-auto w-[85%] border-r border-border pl-[env(safe-area-inset-left)] data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm',
+          side === 'top' && 'inset-x-0 top-(--visual-viewport-top) h-auto max-h-[calc(var(--visual-viewport-height)*0.9)] overflow-y-auto rounded-b-2xl border-b border-border pt-[env(safe-area-inset-top)] data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
           side === 'bottom' && 'inset-x-0 bottom-(--keyboard-inset) h-auto max-h-[calc(var(--visual-viewport-height)*0.9)] overflow-y-auto rounded-t-[20px] border-t border-border pb-[env(safe-area-inset-bottom)] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
           className,
         )}

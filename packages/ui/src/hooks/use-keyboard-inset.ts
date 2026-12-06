@@ -6,16 +6,34 @@ import { useEffect, useState, type FocusEvent } from 'react'
  * Un solo oyente de visualViewport publica:
  *   --keyboard-inset          alto que tapa el teclado (0px sin teclado)
  *   --visual-viewport-height  alto realmente visible
+ *   --visual-viewport-top     desplazamiento de lo visible (iOS sube la página al enfocar)
  * y avisa a los componentes que lo usan (paneles flotantes que deben abrirse hacia arriba).
  */
+const FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable=true]'
+/** Paneles que se ajustan al teclado: dentro de ellos el campo enfocado debe quedar a la vista. */
+const PANEL = '[data-slot=dialog-content], [data-slot=alert-dialog-content], [data-slot=sheet-content], [data-slot=drawer-content]'
+
+/** Desplaza el campo enfocado (si está en un panel) hasta que se vea completo dentro de su panel. */
+function revealActiveField() {
+  const el = document.activeElement as HTMLElement | null
+  if (!el?.matches?.(FIELD) || !el.closest(PANEL)) return
+  el.scrollIntoView({ block: 'nearest' })
+}
+
 const listeners = new Set<(n: number) => void>()
 let current = 0
 let started = false
 
+/**
+ * Alto del viewport de diseño (al que se anclan los position: fixed). Ojo: en iOS Safari y en las PWA
+ * window.innerHeight SÍ se achica con el teclado, así que no sirve de referencia; clientHeight no cambia.
+ */
+const layoutHeight = () => document.documentElement.clientHeight || window.innerHeight
+
 function measure(): number {
   const vv = window.visualViewport
   if (!vv || vv.scale > 1.01) return 0 // con zoom de pellizco no es teclado
-  const n = Math.round(window.innerHeight - vv.height - vv.offsetTop)
+  const n = Math.round(layoutHeight() - vv.height - vv.offsetTop)
   return n > 40 ? n : 0 // ignora el vaivén de la barra de direcciones
 }
 
@@ -28,13 +46,20 @@ function start() {
     const n = measure()
     root.style.setProperty('--keyboard-inset', `${n}px`)
     root.style.setProperty('--visual-viewport-height', `${Math.round(vv.height)}px`)
+    // Desde dónde empieza lo visible dentro del viewport de diseño (iOS lo desplaza al enfocar un campo).
+    root.style.setProperty('--visual-viewport-top', `${Math.max(0, Math.round(vv.offsetTop))}px`)
     if (n !== current) {
       current = n
       listeners.forEach((l) => l(n))
+      // El teclado suele terminar de abrirse después del foco: al cambiar su alto, el panel ya se achicó
+      // (dos cuadros: estilos aplicados y diseño recalculado) y se vuelve a mostrar el campo.
+      if (n > 0) requestAnimationFrame(() => requestAnimationFrame(revealActiveField))
     }
   }
   vv.addEventListener('resize', update)
   vv.addEventListener('scroll', update)
+  // iOS no siempre emite resize al cerrar el teclado: se vuelve a medir al perder el foco.
+  window.addEventListener('focusout', () => window.setTimeout(update, 350))
   update()
 }
 
@@ -59,8 +84,6 @@ export function useCollisionPadding(padding: number | Partial<Record<'top' | 'ri
   return { ...p, bottom: (p.bottom ?? 8) + kb }
 }
 
-const FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable=true]'
-
 /**
  * onFocusCapture para hojas y diálogos: cuando un campo recibe el foco, espera a que el teclado
  * termine de abrirse y lo desplaza dentro del panel para que quede a la vista.
@@ -68,5 +91,8 @@ const FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=range]), t
 export function revealFocusedField(e: FocusEvent<HTMLElement>) {
   const el = e.target as HTMLElement
   if (!el.matches?.(FIELD)) return
-  window.setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320)
+  // Si el teclado ya estaba abierto (cambio de campo) no habrá cambio de alto: se revela aquí.
+  window.setTimeout(() => {
+    if (document.activeElement === el) el.scrollIntoView({ block: 'nearest' })
+  }, 320)
 }

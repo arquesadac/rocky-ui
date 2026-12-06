@@ -27,10 +27,11 @@ export function DialogOverlay({ className, ...props }: ComponentProps<typeof Dia
 export const dialogPanel = cn(
   'fixed z-50 flex max-h-[calc(var(--visual-viewport-height)-env(safe-area-inset-top)-1rem)] w-full flex-col gap-4 overflow-y-auto border border-border bg-popover text-popover-foreground shadow-panel outline-none',
   'px-[max(1.125rem,env(safe-area-inset-left))] pt-[18px] pb-[max(1rem,env(safe-area-inset-bottom))]',
-  // bottom sigue al teclado virtual (--keyboard-inset) para que la hoja no quede debajo de él.
+  // Teléfono: hoja pegada al borde del teclado virtual (--keyboard-inset), nunca debajo de él.
   'inset-x-0 bottom-(--keyboard-inset) rounded-t-[20px] transition-[bottom] duration-200',
   'duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-6 data-[state=closed]:slide-out-to-bottom-6',
-  'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-h-[85dvh] sm:max-w-[420px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:px-[18px] sm:pb-4',
+  // Desde sm (teléfono acostado, tableta, PC): centrado en lo que realmente se ve, no en la pantalla entera.
+  'sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-[calc(var(--visual-viewport-top)+var(--visual-viewport-height)/2)] sm:max-h-[min(85dvh,calc(var(--visual-viewport-height)-1.5rem))] sm:max-w-[420px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:px-[18px] sm:pb-4 sm:transition-[top]',
   'sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:zoom-in-[0.97] sm:data-[state=closed]:zoom-out-[0.97] sm:duration-150',
 )
 

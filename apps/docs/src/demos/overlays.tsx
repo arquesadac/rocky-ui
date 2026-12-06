@@ -207,10 +207,10 @@ function ConfirmDemo() {
 function SheetDemo() {
   return (
     <Stage>
-      {(['right', 'left', 'bottom'] as const).map((side) => (
+      {(['right', 'left', 'bottom', 'top'] as const).map((side) => (
         <Sheet key={side}>
           <SheetTrigger asChild>
-            <Button variant="secondary">Desde {side === 'right' ? 'la derecha' : side === 'left' ? 'la izquierda' : 'abajo'}</Button>
+            <Button variant="secondary">Desde {side === 'right' ? 'la derecha' : side === 'left' ? 'la izquierda' : side === 'bottom' ? 'abajo' : 'arriba'}</Button>
           </SheetTrigger>
           <SheetContent side={side}>
             <SheetHeader>
@@ -250,6 +250,10 @@ function DrawerDemo() {
             <DrawerDescription>Arrastra hacia abajo para cerrar.</DrawerDescription>
           </DrawerHeader>
           <div className="mx-auto grid w-full max-w-sm gap-1 px-3">
+            <Field className="px-1 pb-2">
+              <FieldLabel htmlFor="dr-name">Nombre de la bóveda</FieldLabel>
+              <Input id="dr-name" defaultValue="Personal" />
+            </Field>
             {[
               [Save, 'Guardar bóveda'],
               [Settings, 'Configuración'],

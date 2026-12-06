@@ -28,6 +28,7 @@
 :root {
   --keyboard-inset: 0px;
   --visual-viewport-height: 100dvh;
+  --visual-viewport-top: 0px;
 }
 
 :root,
