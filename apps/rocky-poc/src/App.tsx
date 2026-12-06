@@ -9,6 +9,9 @@ import {
   House,
   Inbox as InboxIcon,
   KeyRound,
+  RotateCcw,
+  PlugZap,
+  Unplug,
   Lightbulb,
   Music,
   PartyPopper,
@@ -75,6 +78,8 @@ import {
 } from '@rocky/ui'
 import { clock, relTime, useRocky } from './store'
 import { IDEAS, IdeaTag, RockyEmpty, ViewSkeleton, chime, getSound, setSound, useIdeaTags } from './ideas'
+import { AUTONOMY } from './views/Autofix'
+import { MailStatus } from './views/MailFinance'
 import { Today } from './views/Today'
 import { Chat } from './views/Chat'
 import { Tasks } from './views/Tasks'
@@ -94,7 +99,8 @@ const VIEWS: { value: View; label: string; icon: typeof House }[] = [
 const isView = (h: string): h is View => VIEWS.some((v) => v.value === h)
 
 export default function App() {
-  const { thinking, focus, stopFocus, now, inbox, tasks, listening, celebrating } = useRocky()
+  const { thinking, focus, stopFocus, now, inbox, tasks, listening, celebrating, incidents } = useRocky()
+  const incidentOpen = incidents.some((i) => i.status !== 'recovered')
   const { resolvedTheme } = useTheme()
   const [view, setView] = useState<View>(() => {
     const h = location.hash.slice(1)
@@ -152,8 +158,8 @@ export default function App() {
 
   const hour = new Date(now).getHours()
   const night = hour >= 22 || hour < 6
-  const status = celebrating ? '¡asombroso!' : listening ? 'escuchando' : thinking ? 'pensando' : focus ? 'enfoque' : night ? 'descansando' : 'en línea'
-  const orb = celebrating ? 'celebrate' : listening ? 'listening' : thinking ? 'busy' : focus ? 'focus' : night ? 'night' : unread > 2 ? 'warning' : 'ok'
+  const status = celebrating ? '¡asombroso!' : listening ? 'escuchando' : thinking ? 'pensando' : incidentOpen ? 'incidente' : focus ? 'enfoque' : night ? 'descansando' : 'en línea'
+  const orb = celebrating ? 'celebrate' : listening ? 'listening' : thinking ? 'busy' : incidentOpen ? 'danger' : focus ? 'focus' : night ? 'night' : unread > 2 ? 'warning' : 'ok'
   const mobileTab = view === 'finance' || view === 'monitor' ? 'more' : view
 
   return (
@@ -307,7 +313,8 @@ export default function App() {
 const KIND = { mail: [Mail, 'blue'], alert: [TriangleAlert, 'warning'], memory: [Brain, 'violet'], reminder: [Bell, 'highlight'] } as const
 
 function InboxSheet({ open, onOpenChange, go }: { open: boolean; onOpenChange: (o: boolean) => void; go: (v: View) => void }) {
-  const { inbox, markRead, dismiss, addTask, now } = useRocky()
+  const { inbox, markRead, dismiss, addTask, now, incidents, restart } = useRocky()
+  const openIncident = incidents.find((x) => x.status !== 'recovered')
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const items = inbox.filter((i) => filter === 'all' || !i.read)
   return (
@@ -345,7 +352,45 @@ function InboxSheet({ open, onOpenChange, go }: { open: boolean; onOpenChange: (
                     {i.source} · {relTime(i.at, now)}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1.5">
-                    {i.kind === 'alert' && (
+                    {i.kind === 'alert' && i.source === 'Autoarreglo' && openIncident?.status === 'proposed' && (
+                      <Button
+                        size="sm"
+                        variant="highlight"
+                        onClick={() => {
+                          restart(openIncident.id)
+                          markRead(i.id)
+                          toast('Reiniciando blog…')
+                        }}
+                      >
+                        <RotateCcw /> Reiniciar blog
+                      </Button>
+                    )}
+                    {(i.source === 'Autoarreglo' || i.source === 'Monitoreo') && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          onOpenChange(false)
+                          go('monitor')
+                        }}
+                      >
+                        Ver diagnóstico
+                      </Button>
+                    )}
+                    {i.source === 'Correo → Finanzas' && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          markRead(i.id)
+                          onOpenChange(false)
+                          go('finance')
+                        }}
+                      >
+                        <Wallet /> Ver en Finanzas
+                      </Button>
+                    )}
+                    {i.kind === 'alert' && !i.source?.startsWith('Auto') && i.source !== 'Monitoreo' && (
                       <Button
                         size="sm"
                         variant="highlight"
@@ -462,6 +507,12 @@ function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o
                 </Select>
               </div>
             </Group>
+          </Section>
+          <Section title="Correo" action={<IdeaTag id="mail" />}>
+            <MailSettings />
+          </Section>
+          <Section title="Autoarreglo" action={<IdeaTag id="autofix" />}>
+            <AutofixSettings />
           </Section>
           <Section title="Sonido" action={<IdeaTag id="chime" />}>
             <Group>
@@ -614,5 +665,104 @@ function IdeasSheet({ open, onOpenChange, go }: { open: boolean; onOpenChange: (
         </div>
       </SheetContent>
     </Sheet>
+  )
+}
+
+// ── Ajustes: correo y autoarreglo ─────────────────────────────────────────────
+function MailSettings() {
+  const { mail, setMail, syncMail, financeMailMode, setFinanceMailMode } = useRocky()
+  const [testing, setTesting] = useState(false)
+  if (!mail.connected)
+    return (
+      <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border-strong p-4">
+        <p className="text-sm text-foreground-2">Conecta una cuenta por IMAP para que Rocky lea los avisos del banco de una carpeta.</p>
+        <Button variant="highlight" onClick={() => (setMail({ connected: true, lastSync: Date.now() }), toast.success('Correo conectado'))}>
+          <PlugZap /> Conectar correo
+        </Button>
+      </div>
+    )
+  return (
+    <Group>
+      <div className="flex flex-col gap-3 px-3.5 py-3">
+        <div className="flex items-center gap-3">
+          <span className="grid size-[34px] shrink-0 place-items-center rounded-lg bg-highlight/14 text-highlight">
+            <Mail className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">{mail.account}</span>
+            <MailStatus />
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-[12.5px]">
+          <div className="rounded-lg bg-background/60 px-3 py-2">
+            <span className="block text-muted-foreground">Proveedor</span>
+            <span className="font-medium">{mail.provider} · IMAP</span>
+          </div>
+          <div className="rounded-lg bg-background/60 px-3 py-2">
+            <span className="block text-muted-foreground">Carpeta</span>
+            <span className="font-mono font-medium">{mail.folder}</span>
+          </div>
+          <div className="rounded-lg bg-background/60 px-3 py-2">
+            <span className="block text-muted-foreground">Leídos</span>
+            <span className="font-mono font-medium">{mail.read}</span>
+          </div>
+          <div className="rounded-lg bg-background/60 px-3 py-2">
+            <span className="block text-muted-foreground">Cada</span>
+            <span className="font-mono font-medium">2 min</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={testing}
+            onClick={() => {
+              setTesting(true)
+              window.setTimeout(() => {
+                setTesting(false)
+                syncMail()
+                toast.success('Conexión correcta', { description: 'imap.gmail.com:993 · TLS · carpeta encontrada' })
+              }, 1200)
+            }}
+          >
+            Probar conexión
+          </Button>
+          <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => (setMail({ connected: false }), toast('Correo desconectado'))}>
+            <Unplug /> Desconectar
+          </Button>
+        </div>
+      </div>
+      <div className="flex items-center gap-3 px-3.5 py-[11px]">
+        <span className="min-w-0 flex-1">
+          <span id="st-noai" className="block text-sm font-medium">
+            Leer sin IA
+          </span>
+          <span className="block text-xs text-muted-foreground">{mail.noAi ? 'Solo reglas en el servidor: el correo no va al modelo.' : 'Si las reglas no lo reconocen, lo lee Haiku.'}</span>
+        </span>
+        <Switch checked={mail.noAi} onCheckedChange={(v) => setMail({ noAi: v })} aria-labelledby="st-noai" />
+      </div>
+      <div className="flex flex-col gap-2 px-3.5 py-3">
+        <span className="text-sm font-medium">Avisos de compra</span>
+        <Segmented
+          aria-label="Avisos de compra"
+          value={financeMailMode}
+          onValueChange={setFinanceMailMode}
+          options={[
+            { value: 'auto', label: 'Anotar solo' },
+            { value: 'confirm', label: 'Preguntarme' },
+          ]}
+        />
+      </div>
+    </Group>
+  )
+}
+
+function AutofixSettings() {
+  const { autonomy, setAutonomy } = useRocky()
+  return (
+    <div className="flex flex-col gap-2">
+      <Segmented aria-label="Autonomía" value={autonomy} onValueChange={setAutonomy} options={AUTONOMY.map((a) => ({ value: a.value, label: a.label }))} />
+      <p className="text-xs text-muted-foreground">{AUTONOMY.find((a) => a.value === autonomy)?.hint}</p>
+    </div>
   )
 }

@@ -4,6 +4,8 @@ import { Box, Globe, RefreshCw, Server, ShieldCheck } from 'lucide-react'
 import { Badge, Button, Card, Eyebrow, IconTile, Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle, Progress, Section, Segmented, toast } from '@rocky/ui'
 import { ViewHeader } from '../ui'
 import { IdeaTag } from '../ideas'
+import { useRocky } from '../store'
+import { AutofixPanel, IncidentCard, IncidentHistory, isDown, useOpenIncident } from './Autofix'
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@rocky/ui'
 
 const HOST = [
@@ -25,7 +27,7 @@ const SITES = [
   ['rocky.ejemplo.com', 200, 142, 99.98],
   ['vault.ejemplo.com', 200, 88, 100],
   ['api.ejemplo.com', 200, 211, 99.91],
-  ['blog.ejemplo.com', 503, 0, 97.4],
+  ['blog.ejemplo.com', 200, 164, 99.4],
 ] as const
 const EXPIRIES = [
   ['*.ejemplo.com', 'Certificado TLS', 12],
@@ -35,6 +37,9 @@ const EXPIRIES = [
 
 export function Monitor() {
   const [range, setRange] = useState('24h')
+  const incident = useOpenIncident()
+  const { incidents } = useRocky()
+  const blogDown = isDown(incidents, 'blog')
   return (
     <div className="flex flex-col gap-6">
       <ViewHeader
@@ -49,7 +54,9 @@ export function Monitor() {
           </>
         }
       />
-      <Glance />
+      {incident && <IncidentCard incident={incident} />}
+      <Glance blogDown={blogDown} />
+      <AutofixPanel />
       <Section title="Servidor (VPS)" action={<Badge variant="highlight">Encendido hace 23 d</Badge>}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {HOST.map((h) => {
@@ -91,7 +98,10 @@ export function Monitor() {
         <div className="flex flex-col gap-6">
           <Section title="Sitios" count={SITES.length}>
             <div className="flex flex-col gap-2">
-              {SITES.map(([host, code, ms, up]) => {
+              {SITES.map(([host, code0, ms0, up]) => {
+                const down = host.startsWith('blog') && blogDown
+                const code = down ? 503 : code0
+                const ms = down ? 0 : ms0
                 const ok = code === 200
                 return (
                   <Item key={host} variant="outline" size="sm">
@@ -132,6 +142,7 @@ export function Monitor() {
           </Section>
         </div>
       </div>
+      <IncidentHistory />
       <Card className="flex-row items-center gap-3 p-4">
         <IconTile icon={Server} tone="neutral" />
         <div className="min-w-0 flex-1">
@@ -144,10 +155,11 @@ export function Monitor() {
 }
 
 /** De un vistazo: todos los servicios en una fila con su estado. */
-function Glance() {
+function Glance({ blogDown }: { blogDown: boolean }) {
   const items = [
     ...CONTAINERS.map(([n, , , st]) => ({ n, st: st === 'ok' ? 'ok' : 'idle' })),
-    ...SITES.map(([h, code]) => ({ n: h.split('.')[0], st: code === 200 ? 'ok' : 'down' })),
+    { n: 'blog', st: blogDown ? 'down' : 'ok' },
+    ...SITES.filter(([h]) => !h.startsWith('blog')).map(([h, code]) => ({ n: h.split('.')[0], st: code === 200 ? 'ok' : 'down' })),
     { n: 'certificado', st: 'warn' },
   ]
   const down = items.filter((i) => i.st === 'down').length

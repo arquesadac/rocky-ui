@@ -228,9 +228,9 @@ function Card({ kind, go }: { kind: ChatCard; go: (v: View) => void }) {
         {head('Diciembre', 'finance', 'Finanzas')}
         <div className="flex items-baseline gap-2 px-0.5">
           <span className="font-mono text-[22px] font-medium tabular-nums">{money(spent)}</span>
-          <span className="text-xs text-muted-foreground">de {money(9000)}</span>
+          <span className="text-xs text-muted-foreground">de {money(300000)}</span>
         </div>
-        <Progress value={(spent / 9000) * 100} />
+        <Progress value={(spent / 300000) * 100} />
         <div className="flex flex-wrap gap-1.5 pt-1">
           {top.map(({ c, v }) => (
             <Badge key={c.value} tone={c.tone} className="font-mono">

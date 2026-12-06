@@ -23,6 +23,9 @@ export const IDEAS: Idea[] = [
   { id: 'breakdown', group: 'Finanzas', title: 'Desglose por categoría', detail: 'Barra apilada del mes con el tono de cada categoría.', view: 'finance', big: true },
   { id: 'glance', group: 'Monitoreo', title: 'Monitoreo de un vistazo', detail: 'Una fila de servicios con su estado arriba de todo.', view: 'monitor', big: true },
   { id: 'thresholds', group: 'Monitoreo', title: 'Umbrales en las gráficas', detail: 'Líneas tenues al 75 % y 90 %: no hace falta leer números.', view: 'monitor', quick: true },
+  { id: 'autofix', group: 'Automatización', title: 'Monitoreo que se arregla solo', detail: 'Si un servicio cae, Rocky revisa Coolify, registros y último deploy, explica la causa y propone (o hace) el reinicio. Prueba «Simular caída».', view: 'monitor', big: true },
+  { id: 'mail', group: 'Automatización', title: 'Correo por IMAP', detail: 'Rocky lee solo una carpeta, cada 2 min, y sin IA si quieres. Conexión en Ajustes → Correo.', view: 'finance' },
+  { id: 'mail-finance', group: 'Automatización', title: 'Finanzas desde el correo', detail: 'Un aviso del banco se vuelve movimiento: comercio, monto, tarjeta y categoría sugerida. Prueba «Simular aviso del banco».', view: 'finance', big: true },
   { id: 'transitions', group: 'Movimiento', title: 'Transiciones entre vistas', detail: 'Cambio de vista con un fundido corto (respeta «reducir movimiento»).', view: 'today', quick: true },
   { id: 'haptics', group: 'Movimiento', title: 'Vibración ligera', detail: 'Al completar, archivar o terminar el enfoque (Android).', view: 'today', quick: true },
 ]

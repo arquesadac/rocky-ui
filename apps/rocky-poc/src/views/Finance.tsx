@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts'
-import { ArrowDownRight, ArrowUpRight, PiggyBank, Plus, Receipt, Wallet } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, Mail, PiggyBank, Plus, Receipt, Wallet } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -43,22 +43,23 @@ import {
 import { CATEGORIES, money, parseLocal, useRocky } from '../store'
 import { ViewHeader } from '../ui'
 import { IdeaTag } from '../ideas'
+import { MailFinance } from './MailFinance'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@rocky/ui'
 
 const TREND = [
-  { m: 'Jul', gasto: 7400, ingreso: 18500 },
-  { m: 'Ago', gasto: 8900, ingreso: 18500 },
-  { m: 'Sep', gasto: 6900, ingreso: 21000 },
-  { m: 'Oct', gasto: 9800, ingreso: 18500 },
-  { m: 'Nov', gasto: 8200, ingreso: 19800 },
-  { m: 'Dic', gasto: 4166, ingreso: 18500 },
+  { m: 'Jul', gasto: 262000, ingreso: 650000 },
+  { m: 'Ago', gasto: 318000, ingreso: 650000 },
+  { m: 'Sep', gasto: 241000, ingreso: 720000 },
+  { m: 'Oct', gasto: 344000, ingreso: 650000 },
+  { m: 'Nov', gasto: 289000, ingreso: 690000 },
+  { m: 'Dic', gasto: 151150, ingreso: 650000 },
 ]
 const trendConfig = { ingreso: { label: 'Ingresos', color: 'var(--chart-1)' }, gasto: { label: 'Gastos', color: 'var(--chart-5)' } } satisfies ChartConfig
 const BUDGETS = [
-  { cat: 'super', limit: 4000 },
-  { cat: 'transporte', limit: 1500 },
-  { cat: 'ocio', limit: 1200 },
-  { cat: 'servicios', limit: 1500 },
+  { cat: 'super', limit: 150000 },
+  { cat: 'transporte', limit: 60000 },
+  { cat: 'ocio', limit: 40000 },
+  { cat: 'servicios', limit: 50000 },
 ]
 const dayFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
 
@@ -96,6 +97,8 @@ export function Finance() {
           </Card>
         ))}
       </div>
+
+      <MailFinance />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
@@ -162,7 +165,19 @@ export function Finance() {
                 return (
                   <TableRow key={t.id}>
                     <TableCell className="font-mono text-xs text-muted-foreground">{d ? dayFmt.format(d) : ''}</TableCell>
-                    <TableCell className="font-medium">{t.desc}</TableCell>
+                    <TableCell className="font-medium">
+                      <span className="flex items-center gap-2">
+                        {t.desc}
+                        {t.source === 'correo' && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Mail className="size-3.5 shrink-0 text-highlight" aria-label="Llegó por correo" tabIndex={0} />
+                            </TooltipTrigger>
+                            <TooltipContent>Anotado desde un aviso del banco</TooltipContent>
+                          </Tooltip>
+                        )}
+                      </span>
+                    </TableCell>
                     <TableCell className="max-sm:hidden">{c ? <Badge tone={c.tone}>{c.label}</Badge> : <Badge variant="highlight">Ingreso</Badge>}</TableCell>
                     <TableCell className={`text-right font-mono tabular-nums ${t.amount > 0 ? 'text-highlight' : ''}`}>
                       {t.amount > 0 ? '+' : '−'}
@@ -224,11 +239,11 @@ function TxDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boo
             <FieldLabel htmlFor="tx-amount">Importe</FieldLabel>
             <InputGroup>
               <InputGroupAddon>
-                <InputGroupText>$</InputGroupText>
+                <InputGroupText>₡</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput id="tx-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" className="font-mono" />
               <InputGroupAddon align="inline-end">
-                <InputGroupText className="font-mono text-xs">MXN</InputGroupText>
+                <InputGroupText className="font-mono text-xs">CRC</InputGroupText>
               </InputGroupAddon>
             </InputGroup>
           </Field>
@@ -312,9 +327,9 @@ function Heatmap() {
     d.setDate(startDay.getDate() + i)
     const future = d > today
     // Patrón de ejemplo: más gasto en fin de semana y en quincena.
-    const base = ((d.getDate() * 37 + d.getMonth() * 11) % 9) * 60
-    const weekend = d.getDay() === 0 || d.getDay() === 6 ? 520 : 0
-    const payday = d.getDate() === 15 || d.getDate() === 30 ? 900 : 0
+    const base = ((d.getDate() * 37 + d.getMonth() * 11) % 9) * 1800
+    const weekend = d.getDay() === 0 || d.getDay() === 6 ? 15600 : 0
+    const payday = d.getDate() === 15 || d.getDate() === 30 ? 27000 : 0
     return { d, v: future ? -1 : base + weekend + payday }
   })
   const max = Math.max(...cells.map((c) => c.v))
