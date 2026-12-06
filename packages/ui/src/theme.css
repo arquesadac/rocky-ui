@@ -21,6 +21,8 @@
 
 @custom-variant dark (&:where(:not(.light, .light *, [data-theme='light'], [data-theme='light'] *)));
 @custom-variant light (&:where(.light, .light *, [data-theme='light'], [data-theme='light'] *));
+/* Teclado virtual abierto (lo marca useKeyboardInset en <html data-keyboard="open">). */
+@custom-variant keyboard (&:where([data-keyboard='open'], [data-keyboard='open'] *));
 /* Teléfono acostado: poca altura. */
 @custom-variant short (@media (orientation: landscape) and (max-height: 520px));
 

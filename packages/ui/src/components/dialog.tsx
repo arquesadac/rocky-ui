@@ -86,7 +86,11 @@ export function DialogFooter({ className, sticky = false, ...props }: ComponentP
       data-slot="dialog-footer"
       className={cn(
         '-mx-[max(1.125rem,env(safe-area-inset-left))] mt-1 flex flex-col-reverse gap-2 border-t border-border px-[max(1.125rem,env(safe-area-inset-left))] pt-3 sm:-mx-[18px] sm:flex-row sm:justify-end sm:px-[18px] max-sm:[&>[data-slot=button]]:h-11',
-        sticky && '-mb-[max(1rem,env(safe-area-inset-bottom))] sticky bottom-0 z-10 bg-popover pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mb-4 sm:pb-4',
+        // bottom negativo = el relleno inferior del panel: el pie toca el borde aunque el panel tenga relleno.
+        sticky &&
+          '-mb-[max(1rem,env(safe-area-inset-bottom))] sticky bottom-[calc(-1*max(1rem,env(safe-area-inset-bottom)))] z-10 bg-popover pb-[max(1rem,env(safe-area-inset-bottom))] sm:-bottom-4 sm:-mb-4 sm:pb-4',
+        // Con el teclado abierto queda poco alto: botones en fila y más bajos.
+        'keyboard:flex-row keyboard:pb-3 keyboard:[&>[data-slot=button]]:h-10 keyboard:[&>[data-slot=button]]:flex-1',
         className,
       )}
       {...props}

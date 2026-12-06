@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import '@rocky/ui/theme.css';
+
+@source "./";
+
+/* Se siente como app (como en Rocky): nada se selecciona salvo campos y contenido marcado. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable]:not([contenteditable='false']), .select-text { -webkit-user-select: text; user-select: text; }

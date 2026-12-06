@@ -45,6 +45,9 @@ function start() {
   const update = () => {
     const n = measure()
     root.style.setProperty('--keyboard-inset', `${n}px`)
+    // Para estilos que cambian con el teclado abierto (variante keyboard: del tema).
+    if (n > 0) root.dataset.keyboard = 'open'
+    else delete root.dataset.keyboard
     root.style.setProperty('--visual-viewport-height', `${Math.round(vv.height)}px`)
     // Desde dónde empieza lo visible dentro del viewport de diseño (iOS lo desplaza al enfocar un campo).
     root.style.setProperty('--visual-viewport-top', `${Math.max(0, Math.round(vv.offsetTop))}px`)

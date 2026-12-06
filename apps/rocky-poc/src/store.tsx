@@ -1,0 +1,223 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Tone } from '@rocky/ui'
+
+// ── Tipos ─────────────────────────────────────────────────────────────────────
+export type TaskStatus = 'todo' | 'doing' | 'done'
+export type Task = { id: string; title: string; status: TaskStatus; due?: string; project?: string; repeat?: string; notes?: string }
+export type Note = { id: string; title: string; body: string; updated: number; pinned?: boolean }
+export type InboxItem = { id: string; kind: 'mail' | 'alert' | 'memory' | 'reminder'; title: string; body: string; at: number; read: boolean; source?: string }
+export type Msg = { id: string; role: 'user' | 'rocky'; text: string; at: number }
+export type Focus = { until: number; minutes: number } | null
+export type Tx = { id: string; date: string; desc: string; category: string; amount: number }
+
+export const PROJECTS: { value: string; label: string; tone: Tone }[] = [
+  { value: 'casa', label: 'Casa', tone: 'teal' },
+  { value: 'trabajo', label: 'Trabajo', tone: 'blue' },
+  { value: 'rocky', label: 'Rocky', tone: 'violet' },
+  { value: 'finanzas', label: 'Finanzas', tone: 'amber' },
+]
+export const CATEGORIES: { value: string; label: string; tone: Tone }[] = [
+  { value: 'super', label: 'Súper', tone: 'olive' },
+  { value: 'casa', label: 'Casa', tone: 'teal' },
+  { value: 'transporte', label: 'Transporte', tone: 'blue' },
+  { value: 'servicios', label: 'Servicios', tone: 'amber' },
+  { value: 'ocio', label: 'Ocio', tone: 'rose' },
+  { value: 'salud', label: 'Salud', tone: 'coral' },
+]
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const dayAt = (offset: number, hm: string) => {
+  const d = new Date()
+  d.setDate(d.getDate() + offset)
+  return `${ymd(d)}T${hm}`
+}
+const ago = (min: number) => Date.now() - min * 60_000
+
+// ── Datos de ejemplo ──────────────────────────────────────────────────────────
+const TASKS: Task[] = [
+  { id: 't1', title: 'Renovar certificado de *.ejemplo.com', status: 'todo', due: dayAt(0, '12:00'), project: 'trabajo' },
+  { id: 't2', title: 'Revisar respaldo de la VPS', status: 'done', due: dayAt(0, '09:00'), project: 'rocky' },
+  { id: 't3', title: 'Llamar al contador', status: 'todo', due: dayAt(0, '16:00'), project: 'finanzas' },
+  { id: 't4', title: 'Pagar internet', status: 'todo', due: dayAt(-1, '18:00'), project: 'casa', repeat: 'monthly' },
+  { id: 't5', title: 'Migrar SecureVault a @rocky/ui', status: 'doing', due: dayAt(2, '10:00'), project: 'rocky' },
+  { id: 't6', title: 'Preparar demo del lunes', status: 'doing', due: dayAt(1, '09:30'), project: 'trabajo' },
+  { id: 't7', title: 'Comprar filtros de agua', status: 'todo', project: 'casa' },
+  { id: 't8', title: 'Actualizar Coolify', status: 'done', project: 'rocky' },
+  { id: 't9', title: 'Revisar presupuesto de diciembre', status: 'todo', due: dayAt(3, '20:00'), project: 'finanzas' },
+]
+const NOTES: Note[] = [
+  { id: 'n1', title: 'Ideas para Rocky', body: 'Briefing de voz por la mañana. Resumen semanal de gastos. Avisar cuando un certificado esté a 15 días.', updated: ago(40), pinned: true },
+  { id: 'n2', title: 'Despliegue Coolify', body: 'Imagen en GHCR, autodeploy con webhook. Revisar que el healthcheck espere 20 s antes de reiniciar.', updated: ago(60 * 26) },
+  { id: 'n3', title: 'Compras', body: 'Café, avena, filtros de agua, pilas AA.', updated: ago(60 * 50) },
+  { id: 'n4', title: 'Lecturas', body: 'Project Hail Mary (otra vez). Designing Data-Intensive Applications, cap. 7.', updated: ago(60 * 24 * 5) },
+]
+const INBOX: InboxItem[] = [
+  { id: 'i1', kind: 'alert', title: 'Certificado por vencer', body: '*.ejemplo.com vence en 12 días. ¿Creo una tarea para renovarlo, pregunta?', at: ago(15), read: false, source: 'Monitoreo' },
+  { id: 'i2', kind: 'mail', title: 'Factura de Hostinger', body: 'Tu factura de diciembre está disponible: $189.00 MXN. Vence el 15.', at: ago(95), read: false, source: 'Correo' },
+  { id: 'i3', kind: 'memory', title: '¿Recordar esto?', body: 'Prefieres las reuniones después de las 10:00.', at: ago(60 * 5), read: false, source: 'Memoria' },
+  { id: 'i4', kind: 'reminder', title: 'Revisión de la tarde', body: 'Quedan 2 tareas de hoy. ¿Las movemos a mañana?', at: ago(60 * 20), read: true, source: 'Rocky' },
+]
+const CHAT: Msg[] = [
+  { id: 'm1', role: 'user', text: '¿Qué tengo hoy?', at: ago(32) },
+  {
+    id: 'm2',
+    role: 'rocky',
+    text: 'Tres tareas, una ya hecha. **Renovar certificado** a las 12:00 y **llamar al contador** a las 16:00. Internet vencido desde ayer. Servidor bien bien bien: CPU 23 %, disco 61 %. ¿Empiezo modo enfoque, pregunta?',
+    at: ago(31),
+  },
+]
+const TXS: Tx[] = [
+  { id: 'x1', date: dayAt(0, '10:12'), desc: 'Supermercado', category: 'super', amount: -842.5 },
+  { id: 'x2', date: dayAt(-1, '19:40'), desc: 'Cine', category: 'ocio', amount: -260 },
+  { id: 'x3', date: dayAt(-2, '08:05'), desc: 'Gasolina', category: 'transporte', amount: -700 },
+  { id: 'x4', date: dayAt(-3, '12:00'), desc: 'Pago de cliente', category: 'ingreso', amount: 18500 },
+  { id: 'x5', date: dayAt(-4, '09:30'), desc: 'Farmacia', category: 'salud', amount: -315.9 },
+  { id: 'x6', date: dayAt(-5, '18:20'), desc: 'Internet', category: 'servicios', amount: -499 },
+  { id: 'x7', date: dayAt(-6, '13:15'), desc: 'Ferretería', category: 'casa', amount: -428 },
+  { id: 'x8', date: dayAt(-8, '11:00'), desc: 'Supermercado', category: 'super', amount: -1120.3 },
+]
+
+// ── Contexto ──────────────────────────────────────────────────────────────────
+type Store = {
+  tasks: Task[]
+  addTask: (t: Omit<Task, 'id' | 'status'> & { status?: TaskStatus }) => void
+  updateTask: (id: string, patch: Partial<Task>) => void
+  removeTask: (id: string) => void
+  notes: Note[]
+  saveNote: (n: Partial<Note> & { title: string; body: string }) => void
+  removeNote: (id: string) => void
+  inbox: InboxItem[]
+  markRead: (id: string, read?: boolean) => void
+  dismiss: (id: string) => void
+  chat: Msg[]
+  send: (text: string) => void
+  thinking: boolean
+  focus: Focus
+  startFocus: (minutes: number) => void
+  stopFocus: () => void
+  txs: Tx[]
+  addTx: (t: Omit<Tx, 'id'>) => void
+  now: number
+}
+const Ctx = createContext<Store | null>(null)
+
+let seq = 100
+const id = (p: string) => `${p}${++seq}`
+
+/** Respuestas de ejemplo de Rocky (sin IA real en la prueba de concepto). */
+function reply(text: string, tasks: Task[]): string {
+  const q = text.toLowerCase()
+  const pending = tasks.filter((t) => t.status !== 'done')
+  if (/tarea|pendiente|hoy|hacer/.test(q)) return `Quedan ${pending.length} pendientes. La más cercana: **${pending.find((t) => t.due)?.title ?? pending[0]?.title ?? 'ninguna'}**. ¿Te la recuerdo 15 min antes, pregunta?`
+  if (/gast|dinero|finanz|presupuesto/.test(q)) return 'Este mes gastaste **$4,165.70** de **$9,000** presupuestados. Súper es lo más alto. Bien, no mal.'
+  if (/servidor|vps|cpu|disco/.test(q)) return 'Servidor bien bien bien. CPU 23 %, RAM 58 %, disco 61 %. 7 de 7 contenedores arriba.'
+  if (/enfoque|concentr/.test(q)) return 'Puedo empezar modo enfoque. Silencio los avisos y te aviso al terminar. ¿25 minutos, pregunta?'
+  if (/hola|buen/.test(q)) return '¡Hola! Rocky listo. ¿Qué construimos hoy, pregunta?'
+  return 'Entendido. Lo anoto. Asombroso, asombroso. ¿Algo más, pregunta?'
+}
+
+export function RockyProvider({ children }: { children: ReactNode }) {
+  const [tasks, setTasks] = useState(TASKS)
+  const [notes, setNotes] = useState(NOTES)
+  const [inbox, setInbox] = useState(INBOX)
+  const [chat, setChat] = useState(CHAT)
+  const [thinking, setThinking] = useState(false)
+  const [focus, setFocus] = useState<Focus>(null)
+  const [txs, setTxs] = useState(TXS)
+  const [now, setNow] = useState(Date.now())
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(t)
+  }, [])
+  useEffect(() => {
+    if (focus && now >= focus.until) setFocus(null)
+  }, [focus, now])
+
+  const send = useCallback(
+    (text: string) => {
+      setChat((c) => [...c, { id: id('m'), role: 'user', text, at: Date.now() }])
+      setThinking(true)
+      window.setTimeout(() => {
+        setChat((c) => [...c, { id: id('m'), role: 'rocky', text: reply(text, tasks), at: Date.now() }])
+        setThinking(false)
+      }, 1300)
+    },
+    [tasks],
+  )
+
+  const value = useMemo<Store>(
+    () => ({
+      tasks,
+      addTask: (t) => setTasks((l) => [{ id: id('t'), status: 'todo', ...t }, ...l]),
+      updateTask: (tid, patch) => setTasks((l) => l.map((t) => (t.id === tid ? { ...t, ...patch } : t))),
+      removeTask: (tid) => setTasks((l) => l.filter((t) => t.id !== tid)),
+      notes,
+      saveNote: (n) =>
+        setNotes((l) => (n.id ? l.map((x) => (x.id === n.id ? { ...x, ...n, updated: Date.now() } : x)) : [{ id: id('n'), updated: Date.now(), ...n }, ...l])),
+      removeNote: (nid) => setNotes((l) => l.filter((n) => n.id !== nid)),
+      inbox,
+      markRead: (iid, read = true) => setInbox((l) => l.map((i) => (i.id === iid ? { ...i, read } : i))),
+      dismiss: (iid) => setInbox((l) => l.filter((i) => i.id !== iid)),
+      chat,
+      send,
+      thinking,
+      focus,
+      startFocus: (minutes) => setFocus({ until: Date.now() + minutes * 60_000, minutes }),
+      stopFocus: () => setFocus(null),
+      txs,
+      addTx: (t) => setTxs((l) => [{ id: id('x'), ...t }, ...l]),
+      now,
+    }),
+    [tasks, notes, inbox, chat, send, thinking, focus, txs, now],
+  )
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+export function useRocky() {
+  const c = useContext(Ctx)
+  if (!c) throw new Error('useRocky necesita <RockyProvider>')
+  return c
+}
+
+// ── Utilidades de fecha ───────────────────────────────────────────────────────
+const timeFmt = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', hour12: false })
+const dayFmt = new Intl.DateTimeFormat('es', { weekday: 'short', day: 'numeric', month: 'short' })
+
+export function parseLocal(v?: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(v ?? '')
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)) : null
+}
+
+/** «Hoy 16:00», «Mañana 09:30», «Ayer», «vie 12 dic». */
+export function when(due: string | undefined, now: number): { text: string; late: boolean; today: boolean } {
+  const d = parseLocal(due)
+  if (!d) return { text: '', late: false, today: false }
+  const n = new Date(now)
+  const start = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()
+  const diff = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - start) / 86_400_000)
+  const hasTime = /T\d{2}:\d{2}/.test(due ?? '')
+  const t = hasTime ? ` ${timeFmt.format(d)}` : ''
+  const late = hasTime ? d.getTime() < now && diff <= 0 : diff < 0
+  if (diff === 0) return { text: `Hoy${t}`, late, today: true }
+  if (diff === 1) return { text: `Mañana${t}`, late: false, today: false }
+  if (diff === -1) return { text: 'Ayer', late: true, today: false }
+  return { text: dayFmt.format(d).replace('.', ''), late: diff < 0, today: false }
+}
+
+export function relTime(at: number, now: number) {
+  const m = Math.round((now - at) / 60_000)
+  if (m < 1) return 'ahora'
+  if (m < 60) return `hace ${m} min`
+  const h = Math.round(m / 60)
+  if (h < 24) return `hace ${h} h`
+  return `hace ${Math.round(h / 24)} d`
+}
+
+export const money = (n: number) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: 2 })
+
+export function clock(ms: number) {
+  const s = Math.max(0, Math.round(ms / 1000))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}

@@ -48,6 +48,7 @@ export function AlertDialogFooter({ className, ...props }: ComponentProps<'div'>
       data-slot="alert-dialog-footer"
       className={cn(
         '-mx-[max(1.125rem,env(safe-area-inset-left))] mt-1 flex flex-col-reverse gap-2 border-t border-border px-[max(1.125rem,env(safe-area-inset-left))] pt-3 sm:-mx-[18px] sm:flex-row sm:justify-end sm:px-[18px] max-sm:[&>button]:h-11',
+        'keyboard:flex-row keyboard:[&>button]:h-10 keyboard:[&>button]:flex-1',
         className,
       )}
       {...props}
