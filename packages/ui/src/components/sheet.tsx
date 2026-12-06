@@ -53,5 +53,5 @@ export function SheetTitle({ className, ...props }: ComponentProps<typeof SheetP
   return <SheetPrimitive.Title data-slot="sheet-title" className={cn('text-[17px] font-semibold', className)} {...props} />
 }
 export function SheetDescription({ className, ...props }: ComponentProps<typeof SheetPrimitive.Description>) {
-  return <SheetPrimitive.Description data-slot="sheet-description" className={cn('text-[13.5px] text-muted-foreground', className)} {...props} />
+  return <SheetPrimitive.Description data-slot="sheet-description" className={cn('text-[13.5px] text-muted-foreground max-sm:keyboard:sr-only', className)} {...props} />
 }

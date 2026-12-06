@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { startKeyboardTracking } from '../hooks/use-keyboard-inset'
 
 export type Theme = 'dark' | 'light' | 'system'
 type Ctx = { theme: Theme; resolvedTheme: 'dark' | 'light'; setTheme: (t: Theme) => void }
@@ -21,6 +22,9 @@ function read(key: string): Theme | null {
 export function ThemeProvider({ children, defaultTheme = 'dark', storageKey = 'rk-theme' }: { children: ReactNode; defaultTheme?: Theme; storageKey?: string }) {
   const [theme, setThemeState] = useState<Theme>(() => (typeof window === 'undefined' ? defaultTheme : (read(storageKey) ?? defaultTheme)))
   const [systemLight, setSystemLight] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches)
+
+  // El teclado se sigue desde el arranque: si ya está abierto cuando aparece un diálogo, se sabe.
+  useEffect(() => startKeyboardTracking(), [])
 
   useEffect(() => {
     const mql = window.matchMedia('(prefers-color-scheme: light)')

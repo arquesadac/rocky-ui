@@ -21,11 +21,12 @@ export function CommandDialog({
 }: ComponentProps<typeof Dialog> & { title?: string; description?: string; className?: string; showCloseButton?: boolean; children?: ReactNode }) {
   return (
     <Dialog {...props}>
-      <DialogHeader className="sr-only">
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
-      </DialogHeader>
       <DialogContent className={cn('overflow-hidden p-0 pb-[env(safe-area-inset-bottom)] sm:max-w-lg sm:pb-0', className)} showCloseButton={showCloseButton}>
+        {/* Título y descripción dentro del panel: los anuncia el lector de pantalla y no se pintan con la paleta cerrada. */}
+        <DialogHeader className="sr-only">
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
         <Command className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group]]:px-1.5 [&_[cmdk-input-wrapper]_svg]:size-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:py-2.5">{children}</Command>
       </DialogContent>
     </Dialog>

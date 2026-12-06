@@ -88,7 +88,7 @@ function NoteDialog({ note, onClose }: { note: Partial<Note> | null; onClose: ()
             </Field>
             <Field>
               <FieldLabel htmlFor="nt-body">Contenido</FieldLabel>
-              <Textarea id="nt-body" value={cur.body ?? ''} onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))} className="min-h-40" />
+              <Textarea id="nt-body" value={cur.body ?? ''} onChange={(e) => setDraft((d) => ({ ...d, body: e.target.value }))} className="min-h-40 keyboard:min-h-20" />
             </Field>
             <Label className="gap-2.5 text-sm text-foreground">
               <Switch checked={!!cur.pinned} onCheckedChange={(v) => setDraft((d) => ({ ...d, pinned: v }))} /> Fijar arriba

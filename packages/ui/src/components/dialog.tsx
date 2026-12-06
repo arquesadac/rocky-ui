@@ -26,6 +26,8 @@ export function DialogOverlay({ className, ...props }: ComponentProps<typeof Dia
 /** Clases del panel: hoja desde abajo en el teléfono, centrado con 18 px de radio en el PC. */
 export const dialogPanel = cn(
   'fixed z-50 flex max-h-[calc(var(--visual-viewport-height)-env(safe-area-inset-top)-1rem)] w-full flex-col gap-4 overflow-y-auto border border-border bg-popover text-popover-foreground shadow-panel outline-none',
+  // Con pie fijo, el desplazamiento a un campo lo deja por encima del pie (no debajo de él).
+  'has-[>[data-sticky]]:scroll-pb-36 keyboard:has-[>[data-sticky]]:scroll-pb-20 sm:has-[>[data-sticky]]:scroll-pb-20 short:keyboard:has-[>[data-sticky]]:scroll-pb-2',
   'px-[max(1.125rem,env(safe-area-inset-left))] pt-[18px] pb-[max(1rem,env(safe-area-inset-bottom))]',
   // Teléfono: hoja pegada al borde del teclado virtual (--keyboard-inset), nunca debajo de él.
   'inset-x-0 bottom-(--keyboard-inset) rounded-t-[20px] transition-[bottom] duration-200',
@@ -84,6 +86,7 @@ export function DialogFooter({ className, sticky = false, ...props }: ComponentP
   return (
     <div
       data-slot="dialog-footer"
+      data-sticky={sticky || undefined}
       className={cn(
         '-mx-[max(1.125rem,env(safe-area-inset-left))] mt-1 flex flex-col-reverse gap-2 border-t border-border px-[max(1.125rem,env(safe-area-inset-left))] pt-3 sm:-mx-[18px] sm:flex-row sm:justify-end sm:px-[18px] max-sm:[&>[data-slot=button]]:h-11',
         // bottom negativo = el relleno inferior del panel: el pie toca el borde aunque el panel tenga relleno.
@@ -91,6 +94,8 @@ export function DialogFooter({ className, sticky = false, ...props }: ComponentP
           '-mb-[max(1rem,env(safe-area-inset-bottom))] sticky bottom-[calc(-1*max(1rem,env(safe-area-inset-bottom)))] z-10 bg-popover pb-[max(1rem,env(safe-area-inset-bottom))] sm:-bottom-4 sm:-mb-4 sm:pb-4',
         // Con el teclado abierto queda poco alto: botones en fila y más bajos.
         'keyboard:flex-row keyboard:pb-3 keyboard:[&>[data-slot=button]]:h-10 keyboard:[&>[data-slot=button]]:flex-1',
+        // Teléfono acostado con teclado: no cabe un pie fijo; se desplaza con el contenido.
+        sticky && 'short:keyboard:static short:keyboard:mb-0',
         className,
       )}
       {...props}
@@ -103,7 +108,7 @@ export function DialogTitle({ className, ...props }: ComponentProps<typeof Dialo
 }
 
 export function DialogDescription({ className, ...props }: ComponentProps<typeof DialogPrimitive.Description>) {
-  return <DialogPrimitive.Description data-slot="dialog-description" className={cn('text-[13.5px] leading-relaxed text-muted-foreground', className)} {...props} />
+  return <DialogPrimitive.Description data-slot="dialog-description" className={cn('text-[13.5px] leading-relaxed text-muted-foreground max-sm:keyboard:sr-only', className)} {...props} />
 }
 
 /** Cuerpo con scroll propio cuando el contenido es largo. */
