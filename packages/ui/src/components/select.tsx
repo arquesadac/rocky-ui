@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import { Select as SelectPrimitive } from 'radix-ui'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { useCollisionPadding } from '../hooks/use-keyboard-inset'
 import { fieldBase, floating, invalid, menuItem } from '../lib/styles'
 
 export const Select = (props: ComponentProps<typeof SelectPrimitive.Root>) => <SelectPrimitive.Root data-slot="select" {...props} />
@@ -31,7 +32,8 @@ export function SelectTrigger({ className, size = 'default', children, ...props 
   )
 }
 
-export function SelectContent({ className, children, position = 'popper', align = 'center', ...props }: ComponentProps<typeof SelectPrimitive.Content>) {
+export function SelectContent({ className, children, position = 'popper', align = 'center', collisionPadding, ...props }: ComponentProps<typeof SelectPrimitive.Content>) {
+  const padding = useCollisionPadding(collisionPadding as Parameters<typeof useCollisionPadding>[0])
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -43,6 +45,7 @@ export function SelectContent({ className, children, position = 'popper', align 
           className,
         )}
         position={position}
+        collisionPadding={padding}
         align={align}
         {...props}
       >

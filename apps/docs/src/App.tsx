@@ -137,9 +137,9 @@ function DocNav() {
 
 function Search_({ onOpen }: { onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="flex h-9 w-full max-w-64 items-center gap-2 rounded-lg border border-border bg-field px-3 text-[13px] text-muted-foreground transition-colors hover:border-border-strong">
+    <button type="button" onClick={onOpen} className="flex h-9 w-full min-w-0 max-w-64 items-center gap-2 rounded-lg border border-border bg-field px-3 text-[13px] text-muted-foreground transition-colors hover:border-border-strong">
       <Search className="size-4" />
-      <span className="flex-1 text-left">Buscar componente…</span>
+      <span className="min-w-0 flex-1 truncate text-left">Buscar componente…</span>
       <Kbd className="max-sm:hidden">⌘K</Kbd>
     </button>
   )

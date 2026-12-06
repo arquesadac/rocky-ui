@@ -1,6 +1,7 @@
 export { cn } from './lib/cn'
 export { toneStyle, TONES, type Tone } from './lib/tone'
 export { useIsMobile } from './hooks/use-mobile'
+export { useKeyboardInset, useCollisionPadding, revealFocusedField } from './hooks/use-keyboard-inset'
 export * from './components/accordion'
 export * from './components/alert-dialog'
 export * from './components/alert'

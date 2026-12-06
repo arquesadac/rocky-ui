@@ -35,6 +35,17 @@ pnpm add @rocky/ui lucide-react @fontsource-variable/inter @fontsource-variable/
 </ThemeProvider>
 ```
 
+### Teclado del teléfono
+
+Las hojas que salen desde abajo (Dialog, AlertDialog, Sheet) se pegan al borde del teclado virtual y
+desplazan el campo enfocado a la vista; los paneles flotantes (Select, Popover, menús) reservan su espacio
+y se abren hacia arriba. Funciona solo con `visualViewport` (hook `useKeyboardInset`). En Android añade
+además `interactive-widget=resizes-content` al viewport:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+```
+
 ## Tokens
 
 Los nombres son los de shadcn (`background`, `foreground`, `card`, `popover`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `input`, `ring`, `chart-1…5`, `sidebar-*`, `--radius`), así cualquier componente o bloque de shadcn toma el estilo sin cambios.

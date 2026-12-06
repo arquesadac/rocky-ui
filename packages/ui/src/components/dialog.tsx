@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { X, type LucideIcon } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { revealFocusedField, useKeyboardInset } from '../hooks/use-keyboard-inset'
 import { IconTile } from '../rocky/icon-tile'
 
 export const Dialog = (props: ComponentProps<typeof DialogPrimitive.Root>) => <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -24,19 +25,29 @@ export function DialogOverlay({ className, ...props }: ComponentProps<typeof Dia
 
 /** Clases del panel: hoja desde abajo en el teléfono, centrado con 18 px de radio en el PC. */
 export const dialogPanel = cn(
-  'fixed z-50 flex max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] w-full flex-col gap-4 overflow-y-auto border border-border bg-popover text-popover-foreground shadow-panel outline-none',
+  'fixed z-50 flex max-h-[calc(var(--visual-viewport-height)-env(safe-area-inset-top)-1rem)] w-full flex-col gap-4 overflow-y-auto border border-border bg-popover text-popover-foreground shadow-panel outline-none',
   'px-[max(1.125rem,env(safe-area-inset-left))] pt-[18px] pb-[max(1rem,env(safe-area-inset-bottom))]',
-  'inset-x-0 bottom-0 rounded-t-[20px]',
+  // bottom sigue al teclado virtual (--keyboard-inset) para que la hoja no quede debajo de él.
+  'inset-x-0 bottom-(--keyboard-inset) rounded-t-[20px] transition-[bottom] duration-200',
   'duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-6 data-[state=closed]:slide-out-to-bottom-6',
   'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-h-[85dvh] sm:max-w-[420px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:px-[18px] sm:pb-4',
   'sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:zoom-in-[0.97] sm:data-[state=closed]:zoom-out-[0.97] sm:duration-150',
 )
 
-export function DialogContent({ className, children, showCloseButton = true, ...props }: ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }) {
+export function DialogContent({ className, children, showCloseButton = true, onFocusCapture, ...props }: ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }) {
+  useKeyboardInset()
   return (
     <DialogPortal>
       <DialogOverlay />
-      <DialogPrimitive.Content data-slot="dialog-content" className={cn(dialogPanel, className)} {...props}>
+      <DialogPrimitive.Content
+        data-slot="dialog-content"
+        className={cn(dialogPanel, className)}
+        onFocusCapture={(e) => {
+          revealFocusedField(e)
+          onFocusCapture?.(e)
+        }}
+        {...props}
+      >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useState, type ComponentProps, 
 import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { revealFocusedField, useKeyboardInset } from '../hooks/use-keyboard-inset'
 import { buttonVariants } from './button'
 import { dialogPanel, overlayClass } from './dialog'
 import { IconTile } from '../rocky/icon-tile'
@@ -14,11 +15,20 @@ export function AlertDialogOverlay({ className, ...props }: ComponentProps<typeo
   return <AlertDialogPrimitive.Overlay data-slot="alert-dialog-overlay" className={cn(overlayClass, className)} {...props} />
 }
 
-export function AlertDialogContent({ className, ...props }: ComponentProps<typeof AlertDialogPrimitive.Content>) {
+export function AlertDialogContent({ className, onFocusCapture, ...props }: ComponentProps<typeof AlertDialogPrimitive.Content>) {
+  useKeyboardInset()
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
-      <AlertDialogPrimitive.Content data-slot="alert-dialog-content" className={cn(dialogPanel, 'sm:max-w-sm', className)} {...props} />
+      <AlertDialogPrimitive.Content
+        data-slot="alert-dialog-content"
+        className={cn(dialogPanel, 'sm:max-w-sm', className)}
+        onFocusCapture={(e) => {
+          revealFocusedField(e)
+          onFocusCapture?.(e)
+        }}
+        {...props}
+      />
     </AlertDialogPortal>
   )
 }

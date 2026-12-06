@@ -25,6 +25,11 @@
 @custom-variant short (@media (orientation: landscape) and (max-height: 520px));
 
 /* ── Tinta (oscuro, por defecto) ───────────────────────────────────────────── */
+:root {
+  --keyboard-inset: 0px;
+  --visual-viewport-height: 100dvh;
+}
+
 :root,
 .dark,
 [data-theme='dark'] {

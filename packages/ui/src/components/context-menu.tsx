@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import { ContextMenu as Primitive } from 'radix-ui'
 import { Check, ChevronRight, Circle } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { useCollisionPadding } from '../hooks/use-keyboard-inset'
 import { floating, menuItem } from '../lib/styles'
 
 export const ContextMenu = (props: ComponentProps<typeof Primitive.Root>) => <Primitive.Root data-slot="context-menu" {...props} />
@@ -24,12 +25,13 @@ export function ContextMenuSubContent({ className, ...props }: ComponentProps<ty
   return <Primitive.SubContent data-slot="context-menu-sub-content" className={cn('z-50 min-w-[9rem] origin-(--radix-context-menu-content-transform-origin) overflow-hidden p-1', floating, className)} {...props} />
 }
 
-export function ContextMenuContent({ className, ...props }: ComponentProps<typeof Primitive.Content>) {
+export function ContextMenuContent({ className, collisionPadding, ...props }: ComponentProps<typeof Primitive.Content>) {
+  const padding = useCollisionPadding(collisionPadding as Parameters<typeof useCollisionPadding>[0])
   return (
     <Primitive.Portal>
       <Primitive.Content
         data-slot="context-menu-content"
-        collisionPadding={8}
+        collisionPadding={padding}
         className={cn('z-50 max-h-(--radix-context-menu-content-available-height) min-w-[11rem] origin-(--radix-context-menu-content-transform-origin) overflow-x-hidden overflow-y-auto p-1', floating, className)}
         {...props}
       />

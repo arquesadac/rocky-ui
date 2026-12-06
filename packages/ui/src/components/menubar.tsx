@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import { Menubar as Primitive } from 'radix-ui'
 import { Check, ChevronRight, Circle } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { useCollisionPadding } from '../hooks/use-keyboard-inset'
 import { floating, menuItem } from '../lib/styles'
 
 export const MenubarMenu = (props: ComponentProps<typeof Primitive.Menu>) => <Primitive.Menu data-slot="menubar-menu" {...props} />
@@ -31,11 +32,13 @@ export function MenubarSubContent({ className, ...props }: ComponentProps<typeof
   return <Primitive.SubContent data-slot="menubar-sub-content" className={cn('z-50 min-w-[9rem] origin-(--radix-menubar-content-transform-origin) overflow-hidden p-1', floating, className)} {...props} />
 }
 
-export function MenubarContent({ className, align = 'start', alignOffset = -4, sideOffset = 8, ...props }: ComponentProps<typeof Primitive.Content>) {
+export function MenubarContent({ className, align = 'start', alignOffset = -4, sideOffset = 8, collisionPadding, ...props }: ComponentProps<typeof Primitive.Content>) {
+  const padding = useCollisionPadding(collisionPadding as Parameters<typeof useCollisionPadding>[0])
   return (
     <Primitive.Portal>
       <Primitive.Content
         data-slot="menubar-content"
+        collisionPadding={padding}
         align={align}
         alignOffset={alignOffset}
         sideOffset={sideOffset}

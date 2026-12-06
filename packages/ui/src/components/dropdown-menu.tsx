@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import { DropdownMenu as Primitive } from 'radix-ui'
 import { Check, ChevronRight, Circle } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { useCollisionPadding } from '../hooks/use-keyboard-inset'
 import { floating, menuItem } from '../lib/styles'
 
 export const DropdownMenu = (props: ComponentProps<typeof Primitive.Root>) => <Primitive.Root data-slot="dropdown-menu" {...props} />
@@ -24,13 +25,14 @@ export function DropdownMenuSubContent({ className, ...props }: ComponentProps<t
   return <Primitive.SubContent data-slot="dropdown-menu-sub-content" className={cn('z-50 min-w-[9rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden p-1', floating, className)} {...props} />
 }
 
-export function DropdownMenuContent({ className, sideOffset = 6, ...props }: ComponentProps<typeof Primitive.Content>) {
+export function DropdownMenuContent({ className, sideOffset = 6, collisionPadding, ...props }: ComponentProps<typeof Primitive.Content>) {
+  const padding = useCollisionPadding(collisionPadding as Parameters<typeof useCollisionPadding>[0])
   return (
     <Primitive.Portal>
       <Primitive.Content
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
-        collisionPadding={8}
+        collisionPadding={padding}
         className={cn('z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[11rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto p-1', floating, className)}
         {...props}
       />
