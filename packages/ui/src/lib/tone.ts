@@ -6,5 +6,5 @@ export type Tone = (typeof TONES)[number]
 
 /** Estilo en línea que define --tc para las clases rk-tone-*. */
 export function toneStyle(tone: Tone, style?: CSSProperties): CSSProperties {
-  return { ...style, ['--tc' as string]: `var(--rk-tone-${tone})` }
+  return { ...style, ['--tc' as string]: `var(--tone-${tone})` }
 }

@@ -1,10 +1,12 @@
 # Rocky UI
 
-Framework de UI con el lenguaje visual de **Rocky** y **SecureVault**: tinta `#151515`, crema `#EEE3CC` y un solo resalte verde. React 19 · Tailwind CSS v4 · Lucide · pnpm.
+Framework de UI con el lenguaje visual de **Rocky** y **SecureVault** (tinta `#151515`, crema `#EEE3CC` y un solo resalte verde) y la **API completa de shadcn/ui**: mismos nombres y composición, construidos sobre Radix, más las piezas propias de tus apps.
+
+React 19 · Tailwind CSS v4 · Radix UI · Lucide · pnpm.
 
 ```
-packages/ui   → @rocky/ui (tokens + componentes, TypeScript)
-apps/docs     → guía viva con todos los componentes (Vite)
+packages/ui   → @rocky/ui (tema + componentes, TypeScript)
+apps/docs     → guía viva con una demo por componente (Vite)
 ```
 
 ## Uso
@@ -21,41 +23,49 @@ pnpm add @rocky/ui lucide-react @fontsource-variable/inter @fontsource-variable/
 @import '@rocky/ui/theme.css';
 ```
 
-```html
-<html data-theme="dark">  <!-- "light" (papel) o "system" -->
+```tsx
+// main.tsx
+<ThemeProvider>            {/* escribe data-theme="dark" | "light" y resuelve "system" */}
+  <TooltipProvider>
+    <ConfirmProvider>
+      <App />
+      <Toaster />
+    </ConfirmProvider>
+  </TooltipProvider>
+</ThemeProvider>
 ```
 
-```tsx
-import { Button, Dialog, Field, Input, ConfirmProvider, ToastProvider } from '@rocky/ui'
-```
+## Tokens
+
+Los nombres son los de shadcn (`background`, `foreground`, `card`, `popover`, `primary`, `secondary`, `muted`, `accent`, `destructive`, `border`, `input`, `ring`, `chart-1…5`, `sidebar-*`, `--radius`), así cualquier componente o bloque de shadcn toma el estilo sin cambios.
+
+> En shadcn `accent` es el fondo de hover/selección, no un color de marca. El verde de Rocky se llama **`highlight`**.
+
+Extras de Rocky: `highlight`, `warning`, `foreground-2`, `surface`, `field`, `border-strong`, `scrim`, `tone-{blue,amber,violet,teal,coral,olive,rose}`, `shadow-panel`, `shadow-focus`, `rounded-control|card|panel`.
+
+Radios: `rounded-lg` 10 px (controles), `rounded-xl` 14 px (filas y tarjetas), `rounded-2xl` 18 px (paneles y diálogos).
 
 ## Reglas
 
-1. **Dos colores y un resalte.** El verde solo marca estados vivos (vista activa, datos en vivo, paso completado, enlaces de acción).
-2. **Un botón `primary` por pantalla.** Los demás: `secondary`, `outline`, `ghost`, `link`.
-3. **Etiquetas de sección** con `<Eyebrow>` (verde, mayúsculas, 10.5 px); etiquetas de campo en minúscula, 12.5 px.
-4. **Superficies casi invisibles** (`bg-surface` + borde de 1 px). Sombra solo en diálogos y menús.
-5. **Radios fijos:** `rounded-control` 10 px, `rounded-card` 14 px, `rounded-panel` 18 px; cápsulas para campos de enviar y navegación.
-6. **Color de categoría local:** `tone="blue"` solo en icono, etiqueta y punto de filtro. La selección se marca con fondo.
-7. **Foco neutro**, nunca verde.
-8. **Se siente como app:** controles de 44 px en el teléfono, hojas desde abajo, áreas seguras, 16 px en campos.
-
-## Tokens (Tailwind)
-
-`background` `foreground` `foreground-2` `muted-foreground` `surface` `hover` `input` `border` `border-strong` `popover` `ring` `primary` `primary-foreground` `accent` `accent-foreground` `destructive` `warning` `tone-{blue,amber,violet,teal,coral,olive,rose}` · `shadow-panel` `shadow-focus` · `rounded-control|card|panel`. Nombres compatibles con shadcn/ui.
+1. **Dos colores y un resalte.** `highlight` solo marca estados vivos: vista activa, datos en vivo, paso completado, enlaces de acción.
+2. **Un botón principal por pantalla.** Los demás: `secondary`, `outline`, `ghost`, `link`.
+3. **Etiquetas de sección en verde** (mayúsculas, 10.5 px); etiquetas de campo en minúscula, 12.5 px.
+4. **Superficies casi invisibles** (crema al 4 % / blanco al 55 %) con borde de 1 px. Sombra solo en lo que flota.
+5. **Color de categoría local:** `tone` solo en icono, etiqueta y punto de filtro. La selección se marca con fondo.
+6. **Foco neutro**, nunca verde.
+7. **Se siente como app:** 44 px en el teléfono (40 px desde md), hojas desde abajo, áreas seguras, 16 px en campos.
 
 ## Componentes
 
-| Grupo | Componentes |
-| --- | --- |
-| Acción | `Button` (`variant`, `size`, `shape`, `loading`), `buttonVariants` |
-| Campos | `Input`, `Textarea`, `Label`, `Field`, `InputGroup` + `InputGroupInput` + `InputGroupButton`, `Select`, `Combobox` |
-| Selección | `Switch`, `Segmented` (`inset` / `pill`), `ChipGroup`, `Checkbox`, `Slider` |
-| Superficies | `Card`, `CardHeader`, `Section`, `Group`, `Eyebrow`, `PageHeader`, `CenteredScreen`, `Empty` |
-| Listas y navegación | `ListItem`, `SettingsRow`, `NavItem`, `TopNav`, `TabBar`, `Pager` |
-| Capas | `Dialog`, `DialogFooter`, `DialogActions`, `ConfirmProvider`/`useConfirm`, `Popover`, `Menu`, `ToastProvider`/`useToast` |
-| Estado | `Badge`, `IconTile`, `ToneDot`, `Notice`, `Divider`, `Steps`, `Meter`, `CountdownRing`, `Spinner`, `Orb`, `Kbd` |
-| Utilidades | `cn`, `toneStyle`, `TONES`, `useAnchor` |
+**Catálogo de shadcn (completo):** Accordion · Alert · Alert Dialog · Aspect Ratio · Avatar · Badge · Breadcrumb · Button · Button Group · Calendar · Card · Carousel · Chart · Checkbox · Collapsible · Combobox · Command · Context Menu · Data Table · Date Picker · Dialog · Drawer · Dropdown Menu · Empty · Field · Form · Hover Card · Input · Input Group · Input OTP · Item · Kbd · Label · Menubar · Native Select · Navigation Menu · Pagination · Popover · Progress · Radio Group · Resizable · Scroll Area · Select · Separator · Sheet · Sidebar · Skeleton · Slider · Sonner (Toast) · Spinner · Switch · Table · Tabs · Textarea · Toggle · Toggle Group · Tooltip.
+
+**Propios de Rocky/SecureVault:** `ThemeProvider`/`useTheme` · `useConfirm` · `Autocomplete` · `TimePicker` · `DateRangePicker` · `Pager` · `Segmented` · `ChipGroup` · `ListItem` · `SettingsRow` · `Group` · `Section` · `Eyebrow` · `PageHeader` · `CenteredScreen` · `TopNav` · `TabBar` · `IconTile` · `ToneDot` · `Orb` · `Steps` · `Meter` · `CountdownRing` · `LiveValue` · `Notice` · `Divider` · `CarouselDots` · `DataTable` listo (TanStack v9).
+
+Variantes añadidas: `Button` (`highlight`, `xl`, `shape="pill"`, `loading`), `Tabs` (`default` / `pill` / `line`), `InputGroup` (`shape="pill"`), `DialogHeader`/`CardHeader` (`icon`), `Badge` (`tone`), `Toggle` (`highlight`).
+
+## Dependencias
+
+Radix UI (`radix-ui`), cmdk, vaul, sonner, input-otp, react-day-picker 10, embla-carousel, react-resizable-panels 4, recharts 3, react-hook-form, @tanstack/react-table 9, tw-animate-css.
 
 ## Desarrollo
 
@@ -63,4 +73,5 @@ import { Button, Dialog, Field, Input, ConfirmProvider, ToastProvider } from '@r
 pnpm install
 pnpm dev        # compila @rocky/ui y abre la guía
 pnpm build
+pnpm typecheck
 ```

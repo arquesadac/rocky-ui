@@ -1,61 +1,71 @@
 import type { ComponentProps } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { Slot } from 'radix-ui'
 import { Loader2 } from 'lucide-react'
 import { cn } from '../lib/cn'
 
 /**
- * Botones. Regla: un solo `primary` por pantalla (crema sobre tinta / tinta sobre papel);
- * los demás son `secondary`, `outline`, `ghost` o `link`. `accent` es para acciones de estado
- * (activar 2FA, reintentar) y `destructive` para borrar.
+ * Regla: un solo `default` (principal) por pantalla: crema sobre tinta / tinta sobre papel.
+ * Los demás: `secondary`, `outline`, `ghost`, `link`. `highlight` para acciones de estado
+ * (activar, reintentar) y `destructive` para borrar.
  */
 export const buttonVariants = cva(
-  'inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap font-medium transition-[color,background-color,border-color,box-shadow,scale] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0',
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap font-medium outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-150 active:scale-[0.97] focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
-        secondary: 'border border-border bg-surface text-foreground hover:bg-hover',
-        outline: 'border border-border text-foreground-2 hover:bg-hover hover:text-foreground',
-        ghost: 'text-foreground-2 hover:bg-hover hover:text-foreground',
-        accent: 'border border-accent/45 bg-accent/14 text-accent hover:bg-accent/20',
-        destructive: 'bg-destructive text-destructive-foreground hover:brightness-95',
-        link: 'text-accent hover:bg-accent/10',
+        default: 'bg-primary text-primary-foreground hover:bg-primary/88',
+        secondary: 'border border-border bg-surface text-foreground hover:bg-accent',
+        outline: 'border border-border bg-transparent text-foreground-2 hover:bg-accent hover:text-foreground',
+        ghost: 'text-foreground-2 hover:bg-accent hover:text-accent-foreground',
+        highlight: 'border border-highlight/45 bg-highlight/14 text-highlight hover:bg-highlight/20',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/30',
+        link: 'text-highlight underline-offset-4 hover:underline active:scale-100',
       },
       size: {
-        sm: 'h-8 px-2.5 text-[12.5px] [&_svg]:size-3.5',
-        md: 'h-[38px] px-3.5 text-[13.5px] [&_svg]:size-4',
-        lg: 'h-11 px-4 text-sm [&_svg]:size-4',
-        xl: 'h-12 w-full px-5 text-[15px] [&_svg]:size-[18px]',
-        'icon-sm': 'size-8 [&_svg]:size-4',
-        icon: 'size-[38px] [&_svg]:size-[18px]',
-        'icon-lg': 'size-11 [&_svg]:size-5',
+        default: 'h-11 rounded-lg px-4 text-[13.5px] md:h-10 has-[>svg]:px-3.5',
+        sm: 'h-9 gap-1.5 rounded-lg px-3 text-[13px] md:h-8 has-[>svg]:px-2.5',
+        lg: 'h-12 rounded-lg px-5 text-[15px] has-[>svg]:px-4',
+        xl: "h-12 w-full rounded-lg px-5 text-[15px] [&_svg:not([class*='size-'])]:size-[18px]",
+        icon: "size-11 rounded-lg md:size-10 [&_svg:not([class*='size-'])]:size-[18px]",
+        'icon-sm': 'size-9 rounded-lg md:size-8',
+        'icon-lg': "size-12 rounded-lg [&_svg:not([class*='size-'])]:size-5",
       },
       shape: {
-        rounded: 'rounded-control',
+        rounded: '',
         pill: 'rounded-full',
       },
     },
-    defaultVariants: { variant: 'primary', size: 'md', shape: 'rounded' },
+    defaultVariants: { variant: 'default', size: 'default', shape: 'rounded' },
   },
 )
 
 export type ButtonProps = ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
     /** Muestra un indicador y desactiva el botón. */
     loading?: boolean
   }
 
-export function Button({ className, variant, size, shape, loading = false, disabled, children, type = 'button', ...props }: ButtonProps) {
+export function Button({ className, variant, size, shape, asChild = false, loading = false, disabled, children, ...props }: ButtonProps) {
+  const Comp = asChild ? Slot.Root : 'button'
   return (
-    <button
-      type={type}
+    <Comp
+      data-slot="button"
+      data-variant={variant ?? 'default'}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(buttonVariants({ variant, size, shape }), className)}
       {...props}
     >
-      {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-      {children}
-    </button>
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
+          {children}
+        </>
+      )}
+    </Comp>
   )
 }

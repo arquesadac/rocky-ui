@@ -1,197 +1,96 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { X, type LucideIcon } from 'lucide-react'
 import { cn } from '../lib/cn'
-import { Button } from './button'
-import { IconTile } from './display'
+import { IconTile } from '../rocky/icon-tile'
 
-// Relleno lateral que respeta la muesca con el teléfono en horizontal.
-const SIDES = 'pl-[max(1.125rem,env(safe-area-inset-left))] pr-[max(1.125rem,env(safe-area-inset-right))] sm:px-[18px]'
-const SIZES = { sm: 'sm:max-w-sm', md: 'sm:max-w-[420px]', lg: 'sm:max-w-xl', xl: 'sm:max-w-3xl' }
+export const Dialog = (props: ComponentProps<typeof DialogPrimitive.Root>) => <DialogPrimitive.Root data-slot="dialog" {...props} />
+export const DialogTrigger = (props: ComponentProps<typeof DialogPrimitive.Trigger>) => <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
+export const DialogPortal = (props: ComponentProps<typeof DialogPrimitive.Portal>) => <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
+export const DialogClose = (props: ComponentProps<typeof DialogPrimitive.Close>) => <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 
-export type DialogProps = {
-  open: boolean
-  onClose?: () => void
-  title?: ReactNode
-  description?: ReactNode
-  /** Icono en recuadro a la izquierda del título. */
-  icon?: LucideIcon
-  tone?: 'accent' | 'danger'
-  footer?: ReactNode
-  size?: keyof typeof SIZES
-  className?: string
-  children?: ReactNode
-}
+export const overlayClass =
+  'fixed inset-0 z-50 bg-scrim backdrop-blur-[2px] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0'
 
-/**
- * Diálogo sobre <dialog> nativo: atrapa el foco, cierra con Esc y con clic fuera y devuelve el foco.
- * Teléfono: hoja que sale desde abajo. PC: panel centrado de 18 px de radio.
- */
-export function Dialog({ open, onClose, title, description, icon, tone = 'accent', footer, size = 'md', className, children }: DialogProps) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const closeRef = useRef(onClose)
-  closeRef.current = onClose
-  const titleId = useId()
-  const descId = useId()
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (open && !el.open) el.showModal()
-    if (!open && el.open) el.close()
-  }, [open])
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    // Esc dispara "cancel": se cierra por el estado de React, no por el navegador.
-    const cancel = (e: Event) => {
-      e.preventDefault()
-      closeRef.current?.()
-    }
-    el.addEventListener('cancel', cancel)
-    return () => el.removeEventListener('cancel', cancel)
-  }, [])
-
+export function DialogOverlay({ className, ...props }: ComponentProps<typeof DialogPrimitive.Overlay>) {
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={title ? titleId : undefined}
-      aria-describedby={description ? descId : undefined}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose?.()
-      }}
-      className={cn('rk-dialog m-0 mt-auto max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 text-foreground', 'sm:m-auto sm:w-[calc(100%-2rem)]', SIZES[size])}
-    >
-      {open && (
-        <div
-          className={cn(
-            'flex max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] flex-col overflow-hidden rounded-t-[20px] border border-border bg-popover text-popover-foreground shadow-panel sm:max-h-[85dvh] sm:rounded-panel',
-            className,
-          )}
-        >
-          {(title || onClose) && (
-            <div className={cn('flex items-start gap-3 pb-2 pt-[18px]', SIDES)}>
-              {icon && <IconTile icon={icon} tone={tone} size="lg" />}
-              <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
-                {title && (
-                  <h2 id={titleId} className="text-[17px] font-semibold leading-snug">
-                    {title}
-                  </h2>
-                )}
-                {description && (
-                  <p id={descId} className="text-[13.5px] leading-relaxed text-muted-foreground">
-                    {description}
-                  </p>
-                )}
-              </div>
-              {onClose && (
-                <Button size="icon-sm" variant="ghost" className="-mr-1.5 -mt-1 text-muted-foreground" onClick={onClose} aria-label="Cerrar">
-                  <X />
-                </Button>
-              )}
-            </div>
-          )}
-          {children && (
-            <div
-              className={cn(
-                'min-h-0 flex-1 overflow-y-auto pt-2',
-                SIDES,
-                footer ? 'pb-3.5' : 'pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4',
-                'has-[[data-dialog-actions]]:pb-0 sm:has-[[data-dialog-actions]]:pb-0',
-              )}
-            >
-              {children}
-            </div>
-          )}
-          {footer && <DialogFooter>{footer}</DialogFooter>}
-        </div>
-      )}
-    </dialog>
+    <DialogPrimitive.Overlay
+      data-slot="dialog-overlay"
+      className={cn(overlayClass, className)}
+      {...props}
+    />
   )
 }
 
-/** Pie de diálogo: botones a la derecha en el PC, apilados (y más altos) en el teléfono. */
-export function DialogFooter({ className, children }: { className?: string; children: ReactNode }) {
+/** Clases del panel: hoja desde abajo en el teléfono, centrado con 18 px de radio en el PC. */
+export const dialogPanel = cn(
+  'fixed z-50 flex max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] w-full flex-col gap-4 overflow-y-auto border border-border bg-popover text-popover-foreground shadow-panel outline-none',
+  'px-[max(1.125rem,env(safe-area-inset-left))] pt-[18px] pb-[max(1rem,env(safe-area-inset-bottom))]',
+  'inset-x-0 bottom-0 rounded-t-[20px]',
+  'duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-6 data-[state=closed]:slide-out-to-bottom-6',
+  'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:max-h-[85dvh] sm:max-w-[420px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:px-[18px] sm:pb-4',
+  'sm:data-[state=open]:slide-in-from-bottom-0 sm:data-[state=closed]:slide-out-to-bottom-0 sm:data-[state=open]:zoom-in-[0.97] sm:data-[state=closed]:zoom-out-[0.97] sm:duration-150',
+)
+
+export function DialogContent({ className, children, showCloseButton = true, ...props }: ComponentProps<typeof DialogPrimitive.Content> & { showCloseButton?: boolean }) {
   return (
-    <div className={cn('flex flex-col-reverse gap-2 border-t border-border pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:flex-row sm:justify-end sm:pb-4 max-sm:[&>button]:h-11', SIDES, className)}>
-      {children}
-    </div>
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Content data-slot="dialog-content" className={cn(dialogPanel, className)} {...props}>
+        {children}
+        {showCloseButton && (
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            className="absolute top-3.5 right-3.5 grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none [&_svg]:size-[18px]"
+          >
+            <X />
+            <span className="sr-only">Cerrar</span>
+          </DialogPrimitive.Close>
+        )}
+      </DialogPrimitive.Content>
+    </DialogPortal>
   )
 }
 
 /**
- * Botones al final de un formulario dentro de <Dialog>: quedan fijos abajo aunque el formulario sea más alto
- * que la pantalla.
+ * Cabecera. Con `icon` usa el formato de SecureVault: icono en recuadro a la izquierda,
+ * título y descripción al lado.
  */
-export function DialogActions({ className, children }: { className?: string; children: ReactNode }) {
+export function DialogHeader({ className, icon, tone = 'highlight', children, ...props }: ComponentProps<'div'> & { icon?: LucideIcon; tone?: 'highlight' | 'destructive' | 'warning' }) {
+  if (icon)
+    return (
+      <div data-slot="dialog-header" className={cn('flex items-start gap-3 pr-8', className)} {...props}>
+        <IconTile icon={icon} tone={tone} size="lg" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">{children}</div>
+      </div>
+    )
+  return <div data-slot="dialog-header" className={cn('flex flex-col gap-1 pr-8 text-left', className)} {...props}>{children}</div>
+}
+
+/** Pie: botones a la derecha en el PC; apilados y más altos en el teléfono. `sticky` lo fija abajo al hacer scroll. */
+export function DialogFooter({ className, sticky = false, ...props }: ComponentProps<'div'> & { sticky?: boolean }) {
   return (
     <div
-      data-dialog-actions=""
+      data-slot="dialog-footer"
       className={cn(
-        'sticky bottom-0 z-10 mt-3 flex flex-col-reverse gap-2 border-t border-border bg-popover pt-3 sm:flex-row sm:justify-end max-sm:[&>button]:h-11',
-        'pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-4',
-        '-ml-[max(1.125rem,env(safe-area-inset-left))] -mr-[max(1.125rem,env(safe-area-inset-right))] sm:-mx-[18px]',
-        SIDES,
+        '-mx-[max(1.125rem,env(safe-area-inset-left))] mt-1 flex flex-col-reverse gap-2 border-t border-border px-[max(1.125rem,env(safe-area-inset-left))] pt-3 sm:-mx-[18px] sm:flex-row sm:justify-end sm:px-[18px] max-sm:[&>[data-slot=button]]:h-11',
+        sticky && '-mb-[max(1rem,env(safe-area-inset-bottom))] sticky bottom-0 z-10 bg-popover pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mb-4 sm:pb-4',
         className,
       )}
-    >
-      {children}
-    </div>
+      {...props}
+    />
   )
 }
 
-// ── Confirmaciones ────────────────────────────────────────────────────────────
-type ConfirmOptions = {
-  title: ReactNode
-  description?: ReactNode
-  confirmLabel?: string
-  cancelLabel?: string
-  danger?: boolean
-  icon?: LucideIcon
-  /** Contenido extra (p. ej. la fila que se va a borrar). */
-  body?: ReactNode
-}
-type ConfirmFn = (o: ConfirmOptions) => Promise<boolean>
-const ConfirmContext = createContext<ConfirmFn | null>(null)
-
-/** Proveedor único de confirmaciones: `if (await confirm({ title: '¿Borrar…?', danger: true })) …` */
-export function ConfirmProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<(ConfirmOptions & { resolve: (v: boolean) => void }) | null>(null)
-  const confirm = useCallback<ConfirmFn>((opts) => new Promise((resolve) => setState({ ...opts, resolve })), [])
-  const finish = (v: boolean) => {
-    state?.resolve(v)
-    setState(null)
-  }
-  return (
-    <ConfirmContext.Provider value={confirm}>
-      {children}
-      <Dialog
-        open={!!state}
-        onClose={() => finish(false)}
-        title={state?.title}
-        description={state?.description}
-        icon={state?.icon}
-        tone={state?.danger ? 'danger' : 'accent'}
-        size="sm"
-        footer={
-          <>
-            <Button variant="outline" autoFocus={!!state?.danger} onClick={() => finish(false)}>
-              {state?.cancelLabel ?? 'Cancelar'}
-            </Button>
-            <Button variant={state?.danger ? 'destructive' : 'primary'} autoFocus={!state?.danger} onClick={() => finish(true)}>
-              {state?.confirmLabel ?? 'Aceptar'}
-            </Button>
-          </>
-        }
-      >
-        {state?.body}
-      </Dialog>
-    </ConfirmContext.Provider>
-  )
+export function DialogTitle({ className, ...props }: ComponentProps<typeof DialogPrimitive.Title>) {
+  return <DialogPrimitive.Title data-slot="dialog-title" className={cn('text-[17px] leading-snug font-semibold', className)} {...props} />
 }
 
-export function useConfirm(): ConfirmFn {
-  const confirm = useContext(ConfirmContext)
-  // Sin proveedor: se cae al confirm del navegador antes que borrar sin preguntar.
-  return confirm ?? (async ({ title }) => window.confirm(typeof title === 'string' ? title : '¿Continuar?'))
+export function DialogDescription({ className, ...props }: ComponentProps<typeof DialogPrimitive.Description>) {
+  return <DialogPrimitive.Description data-slot="dialog-description" className={cn('text-[13.5px] leading-relaxed text-muted-foreground', className)} {...props} />
+}
+
+/** Cuerpo con scroll propio cuando el contenido es largo. */
+export function DialogBody({ className, ...props }: ComponentProps<'div'> & { children?: ReactNode }) {
+  return <div data-slot="dialog-body" className={cn('flex min-h-0 flex-col gap-4', className)} {...props} />
 }
