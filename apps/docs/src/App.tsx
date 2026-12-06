@@ -97,10 +97,20 @@ const SECTIONS = [
 ] as const
 
 export default function App() {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('rk-theme') as Theme) || 'dark')
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      return (localStorage.getItem('rk-theme') as Theme) || 'dark'
+    } catch {
+      return 'dark'
+    }
+  })
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('rk-theme', theme)
+    try {
+      localStorage.setItem('rk-theme', theme)
+    } catch {
+      /* sin almacenamiento */
+    }
   }, [theme])
 
   return (
