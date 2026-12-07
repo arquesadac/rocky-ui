@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { toast, type Tone } from '@rocky/ui'
+import type { Tone } from '@rocky/ui'
+import { toast } from '@rocky/ui/sonner'
 import { SAMPLE_RULES, describeEvent, fill, matches, type AutoEvent, type Rule, type Run } from './automations'
 import { chime, haptic } from './ideas'
 

@@ -25,9 +25,9 @@ import {
   ToggleGroupItem,
   ChipGroup,
   cn,
-  toast,
   useConfirm,
 } from '@rocky/ui'
+import { toast } from '@rocky/ui/sonner'
 import {
   ACTIONS,
   FIELDS,
