@@ -9,6 +9,7 @@ import {
   House,
   Inbox as InboxIcon,
   KeyRound,
+  Workflow,
   RotateCcw,
   PlugZap,
   Unplug,
@@ -45,8 +46,9 @@ import { Tasks } from './views/Tasks'
 import { Notes } from './views/Notes'
 import { Finance } from './views/Finance'
 import { Monitor } from './views/Monitor'
+import { Automations } from './views/Automations'
 
-export type View = 'today' | 'chat' | 'tasks' | 'notes' | 'finance' | 'monitor'
+export type View = 'today' | 'chat' | 'tasks' | 'notes' | 'finance' | 'monitor' | 'automations'
 const VIEWS: { value: View; label: string; icon: typeof House }[] = [
   { value: 'today', label: 'Hoy', icon: House },
   { value: 'chat', label: 'Conversación', icon: MessageCircle },
@@ -54,6 +56,7 @@ const VIEWS: { value: View; label: string; icon: typeof House }[] = [
   { value: 'notes', label: 'Notas', icon: StickyNote },
   { value: 'finance', label: 'Finanzas', icon: Wallet },
   { value: 'monitor', label: 'Monitoreo', icon: MonitorIcon },
+  { value: 'automations', label: 'Automatizar', icon: Workflow },
 ]
 const isView = (h: string): h is View => VIEWS.some((v) => v.value === h)
 
@@ -119,7 +122,7 @@ export default function App() {
   const night = hour >= 22 || hour < 6
   const status = celebrating ? '¡asombroso!' : listening ? 'escuchando' : thinking ? 'pensando' : incidentOpen ? 'incidente' : focus ? 'enfoque' : night ? 'descansando' : 'en línea'
   const orb = celebrating ? 'celebrate' : listening ? 'listening' : thinking ? 'busy' : incidentOpen ? 'danger' : focus ? 'focus' : night ? 'night' : unread > 2 ? 'warning' : 'ok'
-  const mobileTab = view === 'finance' || view === 'monitor' ? 'more' : view
+  const mobileTab = view === 'finance' || view === 'monitor' || view === 'automations' ? 'more' : view
 
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
@@ -128,11 +131,11 @@ export default function App() {
           <Orb state={orb} label={`Rocky: ${status}`} />
           <span className="text-[17px] font-semibold tracking-tight">Rocky</span>
         </button>
-        <IdeaTag id="orb" className="max-lg:hidden -ml-3" />
+        <IdeaTag id="orb" className="-ml-3 max-xl:hidden" />
         <span className={cn('font-mono text-[11px] lg:hidden', orb !== 'ok' ? 'text-highlight' : 'text-muted-foreground')} aria-live="polite">
           {status}
         </span>
-        <TopNav className="hidden lg:flex" value={view} onValueChange={(v) => go(v as View)} items={VIEWS.map((v) => ({ ...v, badge: v.value === 'tasks' ? pending : undefined }))} />
+        <TopNav className="hidden min-w-0 lg:flex lg:gap-0.5 lg:[&>button]:px-3 lg:[&>button>svg]:hidden xl:gap-1 xl:[&>button]:px-4 xl:[&>button>svg]:block" value={view} onValueChange={(v) => go(v as View)} items={VIEWS.map((v) => ({ ...v, badge: v.value === 'tasks' ? pending : undefined }))} />
         <div className="ml-auto flex items-center gap-1.5">
           {focus && (
             <span className="flex h-9 items-center gap-1.5 rounded-full border border-highlight/40 bg-highlight/10 pr-1 pl-3 text-highlight">
@@ -151,7 +154,7 @@ export default function App() {
               </button>
             </span>
           )}
-          <button type="button" onClick={() => setCmdOpen(true)} className="hidden h-9 items-center gap-2 rounded-full border border-border bg-field pr-1.5 pl-3 text-[13px] text-muted-foreground transition-colors hover:border-border-strong xl:flex">
+          <button type="button" onClick={() => setCmdOpen(true)} className="hidden h-9 items-center gap-2 rounded-full border border-border bg-field pr-1.5 pl-3 text-[13px] whitespace-nowrap text-muted-foreground transition-colors hover:border-border-strong 2xl:flex">
             <Search className="size-4" /> Buscar o pedir algo <Kbd className="ml-4">⌘K</Kbd>
           </button>
           <Button variant="outline" size="sm" shape="pill" className="border-warning/40 text-warning hover:bg-warning/10 hover:text-warning" onClick={() => setIdeasOpen(true)}>
@@ -189,6 +192,7 @@ export default function App() {
           {view === 'notes' && <Notes />}
           {view === 'finance' && <Finance />}
           {view === 'monitor' && <Monitor />}
+          {view === 'automations' && <Automations />}
             </>
           )}
         </div>
@@ -218,6 +222,7 @@ export default function App() {
             {[
               ['finance', 'Finanzas', Wallet],
               ['monitor', 'Monitoreo', MonitorIcon],
+              ['automations', 'Automatizaciones', Workflow],
             ].map(([v, l, I]) => {
               const Icon = I as typeof Wallet
               return (

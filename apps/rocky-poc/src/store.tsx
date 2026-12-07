@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Tone } from '@rocky/ui'
+import { toast, type Tone } from '@rocky/ui'
+import { SAMPLE_RULES, describeEvent, fill, matches, type AutoEvent, type Rule, type Run } from './automations'
 import { chime, haptic } from './ideas'
 
 // ── Tipos ─────────────────────────────────────────────────────────────────────
@@ -153,6 +154,11 @@ const DETECTIONS: Detection[] = [
   },
 ]
 
+const SAMPLE_RUNS: Run[] = [
+  { id: 'run0', ruleId: 'r1', ruleName: 'Uber → Transporte', at: ago(180), event: 'Aviso del banco: Uber *Trip · ₡3 900', results: ['Categoría cambiada a transporte'], ok: true },
+  { id: 'run1', ruleId: 'r3', ruleName: 'Caída nocturna', at: ago(60 * 26), event: 'securevault se cayó', results: ['Dejado en la bandeja, sin sonido', 'Rocky reiniciará el servicio al terminar el diagnóstico'], ok: true },
+]
+
 // ── Contexto ──────────────────────────────────────────────────────────────────
 type Store = {
   tasks: Task[]
@@ -196,6 +202,13 @@ type Store = {
   dismissDetection: (id: string) => void
   undoDetection: (id: string) => void
   setDetectionCategory: (id: string, category: string) => void
+  // Automatizaciones
+  rules: Rule[]
+  runs: Run[]
+  saveRule: (r: Omit<Rule, 'id' | 'runs'> & { id?: string }) => string
+  removeRule: (id: string) => void
+  toggleRule: (id: string, enabled: boolean) => void
+  fireEvent: (ev: AutoEvent, opts?: { onlyRule?: string; test?: boolean }) => number
   now: number
 }
 const Ctx = createContext<Store | null>(null)
@@ -235,6 +248,14 @@ export function RockyProvider({ children }: { children: ReactNode }) {
   const [mail, setMailState] = useState<MailState>({ connected: true, provider: 'Gmail', account: 'yo@ejemplo.com', folder: 'Rocky/Bancos', lastSync: ago(1), noAi: true, read: 37 })
   const [financeMailMode, setFinanceMailMode] = useState<FinanceMailMode>('auto')
   const [detections, setDetections] = useState<Detection[]>(DETECTIONS)
+  const [rules, setRules] = useState<Rule[]>(SAMPLE_RULES)
+  const [runs, setRuns] = useState<Run[]>(SAMPLE_RUNS)
+  const rulesRef = useRef(rules)
+  rulesRef.current = rules
+  const notesRef = useRef(notes)
+  notesRef.current = notes
+  /** Una regla con «reiniciar» coincidió con la caída en curso: el autoarreglo actúa sin preguntar. */
+  const ruleRestart = useRef(false)
   const mailSeq = useRef(0)
   // Valores actuales para los temporizadores y acciones (sin efectos dentro de actualizadores de estado).
   const autonomyRef = useRef(autonomy)
@@ -254,11 +275,86 @@ export function RockyProvider({ children }: { children: ReactNode }) {
     if (focus && now >= focus.until) {
       setFocusWeek((m) => m + focus.minutes)
       setFocus(null)
+      fireEvent({ kind: 'focus_end', minutes: focus.minutes })
       chime('focus')
       haptic(30)
       setCelebrateUntil(Date.now() + 2400)
     }
   }, [focus, now])
+
+  /** Ejecuta las reglas que coinciden con un evento. Devuelve cuántas se dispararon. */
+  const fireEvent = (ev: AutoEvent, opts: { onlyRule?: string; test?: boolean } = {}) => {
+    const list = rulesRef.current.filter((r) => (opts.onlyRule ? r.id === opts.onlyRule && matches({ ...r, enabled: true }, ev) : matches(r, ev)))
+    const today = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const dayStr = (off: number) => {
+      const d = new Date(today)
+      d.setDate(d.getDate() + off)
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    }
+    for (const r of list) {
+      const results: string[] = []
+      const tag = opts.test ? ' (prueba)' : ''
+      for (const a of r.actions) {
+        const text = a.text ? fill(a.text, ev) : ''
+        switch (a.type) {
+          case 'notify':
+            chime('notice')
+            toast(text || r.name, { description: `Automatización «${r.name}»${tag}` })
+            setInbox((l) => [{ id: id('i'), kind: 'reminder', title: text || r.name, body: `${describeEvent(ev)}.`, at: Date.now(), read: false, source: `Automatización${tag}` }, ...l])
+            results.push('Aviso con sonido enviado')
+            break
+          case 'inbox':
+            setInbox((l) => [{ id: id('i'), kind: 'reminder', title: text || r.name, body: `${describeEvent(ev)}.`, at: Date.now(), read: false, source: `Automatización${tag}` }, ...l])
+            results.push('Dejado en la bandeja, sin sonido')
+            break
+          case 'task': {
+            const title = text || 'Tarea de automatización'
+            const due = a.when === 'hoy' ? `${dayStr(0)}T18:00` : a.when === 'mañana' ? `${dayStr(1)}T09:00` : undefined
+            setTasks((l) => [{ id: id('t'), status: 'todo', title, due, project: a.project }, ...l])
+            results.push(`Tarea creada: «${title}»`)
+            break
+          }
+          case 'category':
+            if (ev.kind === 'bank' && a.category) {
+              if (ev.txId) setTxs((t) => t.map((x) => (x.id === ev.txId ? { ...x, category: a.category! } : x)))
+              if (ev.detectionId) setDetections((l) => l.map((d) => (d.id === ev.detectionId ? { ...d, category: a.category! } : d)))
+              results.push(`Categoría cambiada a ${a.category}`)
+            }
+            break
+          case 'note': {
+            const title = a.note || 'Registro'
+            const line = `• ${new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(Date.now())} — ${text || describeEvent(ev)}`
+            const existing = notesRef.current.find((n) => n.title.toLowerCase() === title.toLowerCase())
+            setNotes((l) => (existing ? l.map((n) => (n.id === existing.id ? { ...n, body: `${n.body}\n${line}`.trim(), updated: Date.now() } : n)) : [{ id: id('n'), title, body: line, updated: Date.now() }, ...l]))
+            results.push(`Añadido a la nota «${title}»`)
+            break
+          }
+          case 'summarize':
+            setChat((c) => [...c, { id: id('m'), role: 'rocky', at: Date.now(), engine: 'local', text: `Por la automatización «${r.name}»: ${describeEvent(ev)}. ${ev.kind === 'schedule' ? 'Esta semana: **9 tareas hechas**, **₡151 150** gastados y **4 h 10 min** de enfoque. ¿Planeamos la próxima, pregunta?' : 'Te lo dejo aquí para que no se pierda.'}` }])
+            results.push('Resumen enviado al chat')
+            break
+          case 'focus':
+            setFocus({ until: Date.now() + (a.minutes ?? 25) * 60_000, minutes: a.minutes ?? 25 })
+            results.push(`Enfoque de ${a.minutes ?? 25} min iniciado`)
+            break
+          case 'restart':
+            if (ev.kind === 'monitor') {
+              if (autonomyRef.current === 'diagnose') results.push('No reinicia: tu autonomía es «solo diagnóstico»')
+              else {
+                ruleRestart.current = !opts.test
+                results.push(opts.test ? 'Reiniciaría el servicio (en prueba no se toca)' : 'Rocky reiniciará el servicio al terminar el diagnóstico')
+              }
+            }
+            break
+        }
+      }
+      const run: Run = { id: id('run'), ruleId: r.id, ruleName: r.name, at: Date.now(), event: describeEvent(ev), results, ok: results.length > 0, test: opts.test }
+      setRuns((l) => [run, ...l].slice(0, 40))
+      if (!opts.test) setRules((l) => l.map((x) => (x.id === r.id ? { ...x, runs: x.runs + 1, lastRun: Date.now() } : x)))
+    }
+    return list.length
+  }
 
   /** Simula el reinicio: Coolify reinicia, Rocky espera a que el sitio responda y avisa. */
   const finishRestart = (iid: string, auto: boolean) => {
@@ -296,6 +392,8 @@ export function RockyProvider({ children }: { children: ReactNode }) {
         const l = tasksRef.current
         const next = l.map((t) => (t.id === tid ? { ...t, ...patch } : t))
         if (patch.status === 'done') {
+          const done = l.find((t) => t.id === tid)
+          if (done && done.status !== 'done') window.setTimeout(() => fireEvent({ kind: 'task_done', title: done.title, project: done.project }), 0)
           haptic()
           // Última tarea del día: celebración (destello del orbe y acorde completo).
           const wasPending = l.some((t) => isTodayPending(t, Date.now()))
@@ -354,6 +452,8 @@ export function RockyProvider({ children }: { children: ReactNode }) {
         const patch = (fn: (i: Incident) => Incident) => setIncidents((l) => l.map((x) => (x.id === iid ? fn(x) : x)))
         setIncidents((l) => [{ id: iid, service: 'blog', kind: 'sitio', startedAt: t0, status: 'diagnosing', steps: [step('blog.ejemplo.com no responde', 'error', '3 chequeos seguidos con 503')] }, ...l])
         setInbox((l) => [{ id: id('i'), kind: 'alert', title: 'blog está caído', body: 'Rocky está revisando qué pasó.', at: Date.now(), read: false, source: 'Monitoreo' }, ...l])
+        ruleRestart.current = false
+        fireEvent({ kind: 'monitor', service: 'blog', hour: new Date().getHours() })
         chime('notice')
         const plan: [number, IncidentStep][] = [
           [1100, step('Coolify: el contenedor «blog» está exited (1)', 'warn', 'Se detuvo hace 2 min; sin deploys en curso')],
@@ -363,7 +463,9 @@ export function RockyProvider({ children }: { children: ReactNode }) {
         plan.forEach(([ms, st]) => window.setTimeout(() => patch((i) => ({ ...i, steps: [...i.steps, { ...st, at: Date.now() }] })), ms))
         window.setTimeout(() => {
           {
-            const mode = autonomyRef.current
+            // Una automatización con «reiniciar» que coincidió hace que actúe sin preguntar (si la autonomía lo permite).
+            const mode = ruleRestart.current && autonomyRef.current !== 'diagnose' ? 'auto' : autonomyRef.current
+            ruleRestart.current = false
             patch((i) => ({ ...i, cause: 'Arrancó antes que Redis y no reintentó', status: mode === 'diagnose' ? 'diagnosed' : mode === 'auto' ? 'restarting' : 'proposed', steps: [...i.steps, step(mode === 'diagnose' ? 'Diagnóstico listo: reiniciar «blog» debería bastar' : mode === 'auto' ? 'Reiniciando «blog» (autonomía: reinicia solo)' : 'Propuesta: reiniciar «blog»', mode === 'auto' ? 'run' : 'ok')] }))
             if (mode === 'auto') finishRestart(iid, true)
             else setInbox((l) => [{ id: id('i'), kind: 'alert', title: mode === 'diagnose' ? 'Diagnóstico de blog' : '¿Reinicio blog?', body: 'Arrancó antes que Redis y no reintentó. Reiniciar el contenedor debería bastar.', at: Date.now(), read: false, source: 'Autoarreglo' }, ...l])
@@ -389,11 +491,14 @@ export function RockyProvider({ children }: { children: ReactNode }) {
         chime('notice')
         {
           const mode = mailModeRef.current
+          let xid: string | undefined
           if (mode === 'auto') {
-            const xid = id('x')
-            setTxs((l) => [{ id: xid, date: localNow(), desc: titleCase(m.merchant), category: cat, amount: -m.amount, source: 'correo' }, ...l])
-            setDetections((l) => [{ id: did, mail: m, category: cat, status: 'added', txId: xid }, ...l])
+            xid = id('x')
+            const tx = xid
+            setTxs((l) => [{ id: tx, date: localNow(), desc: titleCase(m.merchant), category: cat, amount: -m.amount, source: 'correo' }, ...l])
+            setDetections((l) => [{ id: did, mail: m, category: cat, status: 'added', txId: tx }, ...l])
           } else setDetections((l) => [{ id: did, mail: m, category: cat, status: 'pending' }, ...l])
+          fireEvent({ kind: 'bank', merchant: titleCase(m.merchant), amount: m.amount, category: cat, card: m.card, detectionId: did, txId: xid })
           setInbox((l) => [{ id: id('i'), kind: 'mail', title: mode === 'auto' ? `Gasto anotado: ${titleCase(m.merchant)}` : `¿Anoto ${titleCase(m.merchant)}?`, body: `${money(m.amount)} con ${m.card}. Llegó por correo del banco.`, at: Date.now(), read: false, source: 'Correo → Finanzas' }, ...l])
         }
       },
@@ -411,6 +516,16 @@ export function RockyProvider({ children }: { children: ReactNode }) {
         if (d?.txId) setTxs((t) => t.filter((x) => x.id !== d.txId))
         setDetections((l) => l.map((x) => (x.id === did ? { ...x, status: 'pending', txId: undefined } : x)))
       },
+      rules,
+      runs,
+      saveRule: (r) => {
+        const rid = r.id ?? id('r')
+        setRules((l) => (r.id ? l.map((x) => (x.id === r.id ? { ...x, ...r, id: rid } : x)) : [{ ...r, id: rid, runs: 0 }, ...l]))
+        return rid
+      },
+      removeRule: (rid) => setRules((l) => l.filter((r) => r.id !== rid)),
+      toggleRule: (rid, enabled) => setRules((l) => l.map((r) => (r.id === rid ? { ...r, enabled } : r))),
+      fireEvent,
       setDetectionCategory: (did, category) => {
         const d = detectionsRef.current.find((x) => x.id === did)
         if (d?.txId) setTxs((t) => t.map((x) => (x.id === d.txId ? { ...x, category } : x)))
@@ -418,7 +533,7 @@ export function RockyProvider({ children }: { children: ReactNode }) {
       },
       now,
     }),
-    [tasks, notes, inbox, chat, send, thinking, listening, celebrateUntil, focusWeek, focus, txs, now, autonomy, incidents, mail, financeMailMode, detections],
+    [tasks, notes, inbox, chat, send, thinking, listening, celebrateUntil, focusWeek, focus, txs, now, autonomy, incidents, mail, financeMailMode, detections, rules, runs],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

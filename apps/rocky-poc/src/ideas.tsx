@@ -26,6 +26,7 @@ export const IDEAS: Idea[] = [
   { id: 'autofix', group: 'Automatización', title: 'Monitoreo que se arregla solo', detail: 'Si un servicio cae, Rocky revisa Coolify, registros y último deploy, explica la causa y propone (o hace) el reinicio. Prueba «Simular caída».', view: 'monitor', big: true },
   { id: 'mail', group: 'Automatización', title: 'Correo por IMAP', detail: 'Rocky lee solo una carpeta, cada 2 min, y sin IA si quieres. Conexión en Ajustes → Correo.', view: 'finance' },
   { id: 'mail-finance', group: 'Automatización', title: 'Finanzas desde el correo', detail: 'Un aviso del banco se vuelve movimiento: comercio, monto, tarjeta y categoría sugerida. Prueba «Simular aviso del banco».', view: 'finance', big: true },
+  { id: 'automations', group: 'Automatización', title: 'Automatizaciones propias', detail: 'Reglas «cuando / si / entonces» con plantillas, creadas con una frase y con historial. Se disparan con los avisos del banco, las caídas y las tareas.', view: 'automations', big: true },
   { id: 'transitions', group: 'Movimiento', title: 'Transiciones entre vistas', detail: 'Cambio de vista con un fundido corto (respeta «reducir movimiento»).', view: 'today', quick: true },
   { id: 'haptics', group: 'Movimiento', title: 'Vibración ligera', detail: 'Al completar, archivar o terminar el enfoque (Android).', view: 'today', quick: true },
 ]
