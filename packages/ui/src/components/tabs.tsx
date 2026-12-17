@@ -11,7 +11,7 @@ const listVariants = cva('group/tabs-list inline-flex w-fit items-center text-fo
   variants: {
     variant: {
       /** Canal hundido con la pestaña activa en relieve (formularios, SecureVault). */
-      default: 'h-10 gap-1 rounded-[11px] border border-border bg-field p-[3px]',
+      default: 'h-11 gap-1 rounded-[11px] border border-border bg-field p-[3px] md:h-10',
       /** Cápsula: la activa en crema sobre tinta (cambiar de vista, Rocky). */
       pill: 'h-11 gap-1 rounded-full border border-border bg-accent p-1',
       /** Subrayado en verde (navegación de secciones). */

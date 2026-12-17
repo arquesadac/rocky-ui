@@ -42,7 +42,7 @@ export function Segmented<T extends string>({
       role="radiogroup"
       data-slot="segmented"
       onKeyDown={onKeyDown}
-      className={cn('flex flex-wrap gap-1 border border-border', pill ? 'rounded-full bg-accent p-1' : 'rounded-[11px] bg-field p-[3px]', className)}
+      className={cn('flex flex-wrap gap-1 border border-border', pill ? 'rounded-full bg-accent p-1' : 'min-h-11 rounded-[11px] bg-field p-[3px] md:min-h-10', className)}
       {...aria}
     >
       {options.map((o) => {

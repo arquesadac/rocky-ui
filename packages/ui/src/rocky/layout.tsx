@@ -40,11 +40,12 @@ export function CenteredScreen({ className, children }: { className?: string; ch
 export function PageHeader({ title, description, actions, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
     <header data-slot="page-header" className={cn('flex flex-wrap items-end gap-x-4 gap-y-2', className)}>
-      <div className="min-w-0 flex-1">
+      {/* El título no baja de ~18 rem: si no caben las acciones, pasan a la línea siguiente en vez de aplastarlo. */}
+      <div className="min-w-[min(100%,18rem)] flex-1">
         <h1 className="text-[28px] font-medium tracking-tight lg:text-[36px]">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </header>
   )
 }
