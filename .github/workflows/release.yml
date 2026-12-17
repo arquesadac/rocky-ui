@@ -1,12 +1,15 @@
-# Publica @rocky/ui como .tgz en una release de GitHub.
-# Rocky y fecr lo instalan desde esa URL: así pnpm --frozen-lockfile funciona (instalar desde una subcarpeta del repo no).
+# Publica @rocky/ui en dos sitios:
+# - GitHub Packages, como @arquesadac/rocky-ui (el registro exige el dueño como scope). Rocky y fecr lo
+#   instalan con el alias "@rocky/ui": "npm:@arquesadac/rocky-ui@X.Y.Z" y un token (NODE_AUTH_TOKEN), porque
+#   el repositorio es privado y los .tgz de las releases no se descargan sin sesión.
+# - Una release de GitHub con el .tgz (@rocky/ui), como respaldo.
 #
 # Se dispara de tres formas:
-# - al llegar a main un cambio de packages/ui/package.json (o de este workflow) con una versión que aún
-#   no tiene release: basta subir la versión en un PR y aceptarlo; el workflow crea el tag vX.Y.Z sobre ese commit;
+# - al llegar a main un cambio de packages/ui/package.json (o de este workflow): basta subir la versión en un
+#   PR y aceptarlo; el workflow crea el tag vX.Y.Z sobre ese commit;
 # - al subir a mano un tag vX.Y.Z (debe coincidir con la versión del paquete);
 # - a mano desde Actions (workflow_dispatch), para la versión que haya en main.
-# Si la release de esa versión ya existe, no hace nada.
+# Lo que ya esté publicado (versión en el registro o release) no se vuelve a publicar.
 name: Release
 
 on:
@@ -18,44 +21,53 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 concurrency: { group: release, cancel-in-progress: false }
+
+env:
+  REGISTRO: https://npm.pkg.github.com
+  NOMBRE_REGISTRO: '@arquesadac/rocky-ui'
 
 jobs:
   paquete:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Versión y tag
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: pnpm, registry-url: 'https://npm.pkg.github.com', scope: '@arquesadac' }
+      - name: Qué falta publicar
         id: v
-        env: { GH_TOKEN: '${{ github.token }}' }
+        env: { GH_TOKEN: '${{ github.token }}', NODE_AUTH_TOKEN: '${{ github.token }}' }
         run: |
           version=$(node -p "require('./packages/ui/package.json').version")
           tag="v$version"
           if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
             echo "El tag $GITHUB_REF_NAME no coincide con packages/ui/package.json ($version)."; exit 1
           fi
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "La release $tag ya existe: nada que publicar."
-            echo "publicar=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publicar=true" >> "$GITHUB_OUTPUT"
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-      - if: steps.v.outputs.publicar == 'true'
-        uses: pnpm/action-setup@v6
-      - if: steps.v.outputs.publicar == 'true'
-        uses: actions/setup-node@v7
-        with: { node-version: 26, cache: pnpm }
-      - if: steps.v.outputs.publicar == 'true'
+          release=true; registro=true
+          gh release view "$tag" >/dev/null 2>&1 && { echo "La release $tag ya existe."; release=false; }
+          npm view "$NOMBRE_REGISTRO@$version" version --registry "$REGISTRO" >/dev/null 2>&1 && { echo "$NOMBRE_REGISTRO@$version ya está en el registro."; registro=false; }
+          { echo "tag=$tag"; echo "release=$release"; echo "registro=$registro"
+            if [ "$release" = true ] || [ "$registro" = true ]; then echo "algo=true"; else echo "algo=false"; fi; } >> "$GITHUB_OUTPUT"
+      - if: steps.v.outputs.algo == 'true'
         run: pnpm install --frozen-lockfile
-      - if: steps.v.outputs.publicar == 'true'
+      - if: steps.v.outputs.algo == 'true'
         run: pnpm --filter @rocky/ui build
-      - if: steps.v.outputs.publicar == 'true'
-        run: pnpm pack --pack-destination ../../out
-        working-directory: packages/ui
       - name: Crear la release con el .tgz
-        if: steps.v.outputs.publicar == 'true'
+        if: steps.v.outputs.release == 'true'
+        working-directory: packages/ui
         env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ steps.v.outputs.tag }}' }
         # --target crea el tag sobre este commit si todavía no existe.
-        run: gh release create "$TAG" out/*.tgz --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+        run: |
+          pnpm pack --pack-destination ../../out
+          gh release create "$TAG" ../../out/*.tgz --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+      - name: Publicar en GitHub Packages
+        if: steps.v.outputs.registro == 'true'
+        working-directory: packages/ui
+        env: { NODE_AUTH_TOKEN: '${{ github.token }}' }
+        run: |
+          npm pkg set name="$NOMBRE_REGISTRO" publishConfig.registry="$REGISTRO" \
+            repository.type=git repository.url="https://github.com/$GITHUB_REPOSITORY.git" repository.directory=packages/ui
+          npm publish --ignore-scripts
