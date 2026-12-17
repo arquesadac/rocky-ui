@@ -1,31 +1,61 @@
-# Publica @rocky/ui como .tgz en una release de GitHub al subir un tag vX.Y.Z.
-# Rocky lo instala desde esa URL: así pnpm --frozen-lockfile funciona (instalar desde una subcarpeta del repo no).
+# Publica @rocky/ui como .tgz en una release de GitHub.
+# Rocky y fecr lo instalan desde esa URL: así pnpm --frozen-lockfile funciona (instalar desde una subcarpeta del repo no).
+#
+# Se dispara de tres formas:
+# - al llegar a main un cambio de packages/ui/package.json (o de este workflow) con una versión que aún
+#   no tiene release: basta subir la versión en un PR y aceptarlo; el workflow crea el tag vX.Y.Z sobre ese commit;
+# - al subir a mano un tag vX.Y.Z (debe coincidir con la versión del paquete);
+# - a mano desde Actions (workflow_dispatch), para la versión que haya en main.
+# Si la release de esa versión ya existe, no hace nada.
 name: Release
 
 on:
-  push: { tags: ['v*'] }
+  push:
+    branches: [main]
+    paths: ['packages/ui/package.json', '.github/workflows/release.yml']
+    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency: { group: release, cancel-in-progress: false }
 
 jobs:
   paquete:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with: { node-version: 26, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - name: El tag coincide con la versión del paquete
+      - name: Versión y tag
+        id: v
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           version=$(node -p "require('./packages/ui/package.json').version")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+          tag="v$version"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
             echo "El tag $GITHUB_REF_NAME no coincide con packages/ui/package.json ($version)."; exit 1
           fi
-      - run: pnpm --filter @rocky/ui build
-      - run: pnpm pack --pack-destination ../../out
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "La release $tag ya existe: nada que publicar."
+            echo "publicar=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - if: steps.v.outputs.publicar == 'true'
+        uses: pnpm/action-setup@v6
+      - if: steps.v.outputs.publicar == 'true'
+        uses: actions/setup-node@v7
+        with: { node-version: 26, cache: pnpm }
+      - if: steps.v.outputs.publicar == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.v.outputs.publicar == 'true'
+        run: pnpm --filter @rocky/ui build
+      - if: steps.v.outputs.publicar == 'true'
+        run: pnpm pack --pack-destination ../../out
         working-directory: packages/ui
       - name: Crear la release con el .tgz
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" out/*.tgz --title "$GITHUB_REF_NAME" --generate-notes
+        if: steps.v.outputs.publicar == 'true'
+        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ steps.v.outputs.tag }}' }
+        # --target crea el tag sobre este commit si todavía no existe.
+        run: gh release create "$TAG" out/*.tgz --target "$GITHUB_SHA" --title "$TAG" --generate-notes
