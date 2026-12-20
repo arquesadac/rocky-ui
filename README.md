@@ -1,6 +1,6 @@
 # Rocky UI
 
-Framework de UI con el lenguaje visual de **Rocky** y **SecureVault** (tinta `#151515`, crema `#EEE3CC` y un solo resalte verde) y la **API completa de shadcn/ui**: mismos nombres y composición, construidos sobre Radix, más las piezas propias de tus apps.
+Framework de UI con el lenguaje visual (tinta `#151515`, crema `#EEE3CC` y un solo resalte verde) y la **API completa de shadcn/ui**: mismos nombres y composición, construidos sobre Radix, más las piezas propias de tus apps.
 
 React 19 · Tailwind CSS v4 · Radix UI · Lucide · pnpm.
 
