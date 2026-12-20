@@ -29,7 +29,8 @@ export function ToggleGroupItem({ className, children, variant, size, ...props }
       data-spacing={ctx.spacing}
       className={cn(
         toggleVariants({ variant: ctx.variant ?? variant, size: ctx.size ?? size }),
-        'w-auto min-w-0 shrink-0 px-3 focus:z-10 focus-visible:z-10',
+        // Conserva min-w y el padding del tamaño: un elemento solo con icono queda cuadrado.
+        'w-auto shrink-0 focus:z-10 focus-visible:z-10',
         'data-[spacing=0]:rounded-none data-[spacing=0]:first:rounded-l-lg data-[spacing=0]:last:rounded-r-lg data-[spacing=0]:data-[variant=outline]:border-l-0 data-[spacing=0]:data-[variant=outline]:first:border-l',
         className,
       )}
