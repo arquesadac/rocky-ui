@@ -1,6 +1,6 @@
 {
   "name": "@rocky/ui",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Framework de UI de Rocky: API de shadcn/ui sobre Radix con el lenguaje visual tinta, crema y un solo resalte verde.",
   "type": "module",
   "sideEffects": [

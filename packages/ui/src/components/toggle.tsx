@@ -14,8 +14,8 @@ export const toggleVariants = cva(
         highlight: 'bg-transparent data-[state=on]:bg-highlight/14 data-[state=on]:text-highlight',
       },
       size: {
-        default: 'h-11 min-w-11 px-2.5 md:h-10 md:min-w-10',
-        sm: 'h-9 min-w-9 px-2 md:h-8 md:min-w-8',
+        default: 'h-(--tg) min-w-(--tg) px-2.5 [--tg:--spacing(11)] md:[--tg:--spacing(10)]',
+        sm: 'h-(--tg) min-w-(--tg) px-2 [--tg:--spacing(9)] md:[--tg:--spacing(8)]',
         lg: 'h-12 min-w-12 px-3',
       },
     },

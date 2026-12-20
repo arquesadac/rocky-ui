@@ -9,6 +9,11 @@ import { cn } from '../lib/cn'
  * Los demás: `secondary`, `outline`, `ghost`, `link`. `highlight` para acciones de estado
  * (activar, reintentar) y `destructive` para borrar.
  */
+/**
+ * Los tamaños que cambian en md viven en `--btn`, no en `md:h-*`/`md:size-*`: así un `size-9` o `h-12`
+ * en className reemplaza el tamaño en todas las pantallas (tailwind-merge no puede quitar un `md:` suelto
+ * y el botón de icono quedaba ovalado en escritorio).
+ */
 export const buttonVariants = cva(
   "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap font-medium outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-150 active:scale-[0.97] focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
@@ -23,12 +28,12 @@ export const buttonVariants = cva(
         link: 'text-highlight underline-offset-4 hover:underline active:scale-100',
       },
       size: {
-        default: 'h-11 rounded-lg px-4 text-[13.5px] md:h-10 has-[>svg]:px-3.5',
-        sm: 'h-9 gap-1.5 rounded-lg px-3 text-[13px] md:h-8 has-[>svg]:px-2.5',
+        default: 'h-(--btn) rounded-lg px-4 text-[13.5px] [--btn:--spacing(11)] md:[--btn:--spacing(10)] has-[>svg]:px-3.5',
+        sm: 'h-(--btn) gap-1.5 rounded-lg px-3 text-[13px] [--btn:--spacing(9)] md:[--btn:--spacing(8)] has-[>svg]:px-2.5',
         lg: 'h-12 rounded-lg px-5 text-[15px] has-[>svg]:px-4',
         xl: "h-12 w-full rounded-lg px-5 text-[15px] [&_svg:not([class*='size-'])]:size-[18px]",
-        icon: "size-11 rounded-lg md:size-10 [&_svg:not([class*='size-'])]:size-[18px]",
-        'icon-sm': 'size-9 rounded-lg md:size-8',
+        icon: "size-(--btn) rounded-lg [--btn:--spacing(11)] md:[--btn:--spacing(10)] [&_svg:not([class*='size-'])]:size-[18px]",
+        'icon-sm': 'size-(--btn) rounded-lg [--btn:--spacing(9)] md:[--btn:--spacing(8)]',
         'icon-lg': "size-12 rounded-lg [&_svg:not([class*='size-'])]:size-5",
       },
       shape: {
